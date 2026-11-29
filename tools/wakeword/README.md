@@ -1,0 +1,48 @@
+# "Hey ZT" wake word
+
+The recipe for ZT Assist's wake word model (plan item AX0 in
+`reports/zt-assist-actions-plan.md`). It follows openWakeWord's method and
+runs on any computer or a GitHub runner, with no graphics card.
+
+## Run it
+
+- **On GitHub:** Actions → "Hey ZT wake word" → Run workflow → `full`. It
+  takes a few hours. The model (`hey_zt.onnx`) and `report.json` are kept
+  as the run's download for 30 days.
+- **Smoke test:** push to a branch named `wake-word/<anything>`. That runs
+  the `smoke` size, a few minutes per step, to check the recipe end to end.
+- **On a computer:** two Python environments, as in the workflow:
+  `requirements-voices.txt` (Python 3.11) and `requirements-train.txt` plus
+  `pip install --no-deps openwakeword==0.6.0` (Python 3.10). Then
+  `GENERATOR_PYTHON=/path/to/voices/python python train_hey_zt.py --size full`.
+
+## What goes in
+
+| Part | Source | Licence (re-check before a release) |
+|---|---|---|
+| The phrase and the look-alikes, in about 900 computer voices | piper-sample-generator with its LibriTTS-R generator | Code MIT; LibriTTS-R CC BY 4.0 |
+| Ordinary speech the model must ignore, and the false wake count | LibriSpeech dev-clean, test-clean, test-other | CC BY 4.0 |
+| Talk under the phrase, like a TV | LibriSpeech dev-other | CC BY 4.0 |
+| Kitchen, office, cafe, street, car and park noise | DEMAND (one microphone per place) | CC BY-SA 3.0 |
+| Room echo | MIT survey of everyday spaces, via openWakeWord's author on Hugging Face | To confirm |
+| Feature models (sound to numbers) | openWakeWord release v0.5.1 | Apache 2.0 (from Google's speech embedding) |
+
+openWakeWord's ready-made wake word models are non-commercial and are not
+used. Its large ready-made negative feature set is not used either, for
+the same reason: our negatives are computed from LibriSpeech.
+
+## Known gaps in this first version
+
+- **Hebrew speakers:** the voices are English only. Hebrew speakers say the
+  same sounds, but Hebrew speech among the negatives (for example FLEURS,
+  CC BY 4.0) and Hebrew-accented voices come next.
+- **Negatives:** about 11 hours of read speech, far less than
+  openWakeWord's 2,000 hours. The phone test's 8-hour false wake count
+  decides whether more is needed.
+
+## Pass marks (from the plan)
+
+At least 90 of 100 catches in a quiet room and 75 of 100 with a TV on, and
+at most 1 false wake in 8 hours of talk. `report.json` gives the computer's
+own estimate: catches on held-back clips, wakes on look-alikes, and false
+wakes per hour of speech. The phone test gives the real numbers.

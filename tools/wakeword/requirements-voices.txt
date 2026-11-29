@@ -1,0 +1,6 @@
+# The voice generator (Python 3.11): computer voices saying the phrase.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.4.1+cpu
+torchaudio==2.4.1+cpu
+piper-sample-generator==3.2.0
+soundfile==0.12.1
