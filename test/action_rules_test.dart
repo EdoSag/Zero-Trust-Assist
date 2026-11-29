@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zerotrust_assist/actions/plan.dart';
 import 'package:zerotrust_assist/actions/rules.dart';
 import 'package:zerotrust_assist/actions/words.dart';
 import 'package:zerotrust_assist/lab/command_samples.dart';
@@ -151,6 +152,41 @@ void main() {
       expect(length('ל-20 דקות'), 1200);
       expect(length('שעה ו-15 דקות'), 4500);
       expect(length('דקלה'), isNull);
+    });
+  });
+
+  group('tricky sentences', () {
+    final now = DateTime(2026, 11, 29, 10);
+    ActionPlan? read(String text) => planByRules(text, now);
+
+    test('a Hebrew evening after a colon time', () {
+      expect(findTime('תעיר אותי ב-7:30 בערב')?.value, '19:30');
+      expect(read('תעיר אותי ב-7:30 בערב')!.values['time'], '19:30');
+    });
+
+    test('a day inside a time is cut once', () {
+      final plan = read('remind me to call Dana at 9 tonight')!;
+      expect(plan.spec.id, 'tasks.add');
+      expect(plan.values['title'], 'call Dana');
+      expect(plan.values['time'], '21:00');
+    });
+
+    test('a length is not also a time', () {
+      final plan = read('תוסיף אירוע מחר ל-15 דקות');
+      expect(plan?.values['time'], isNull);
+    });
+
+    test('the work timer is time tracking', () {
+      expect(read('start the work timer')!.spec.id, 'time.start');
+    });
+
+    test('a question about timers or alarms is for the chat', () {
+      expect(read('How does a timer work?'), isNull);
+      expect(read('Why does my alarm not ring?'), isNull);
+      expect(read('איך עובד טיימר?'), isNull);
+      expect(read('can you set a timer for 5 minutes?')!.values, {
+        'seconds': 300,
+      });
     });
   });
 }

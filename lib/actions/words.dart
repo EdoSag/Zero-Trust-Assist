@@ -16,14 +16,31 @@ class Found<T> {
 }
 
 /// [text] without the parts [found] came from, spaces tidied.
+///
+/// Parts may overlap ("at 9 tonight" holds "tonight"); overlapping parts are
+/// joined first, so each piece of the sentence is cut once.
 String without(String text, Iterable<Found<Object?>> found) {
-  final parts = found.toList()..sort((a, b) => b.start.compareTo(a.start));
-  var rest = text;
+  final parts = [for (final part in found) (part.start, part.end)]
+    ..sort((a, b) => a.$1.compareTo(b.$1));
+  final joined = <(int, int)>[];
   for (final part in parts) {
-    rest = rest.replaceRange(part.start, part.end, ' ');
+    if (joined.isNotEmpty && part.$1 <= joined.last.$2) {
+      final last = joined.removeLast();
+      joined.add((last.$1, part.$2 > last.$2 ? part.$2 : last.$2));
+    } else {
+      joined.add(part);
+    }
+  }
+  var rest = text;
+  for (final (start, end) in joined.reversed) {
+    rest = rest.replaceRange(start, end, ' ');
   }
   return tidy(rest);
 }
+
+/// Whether two parts of a sentence share any letters.
+bool overlaps(Found<Object?> a, Found<Object?> b) =>
+    a.start < b.end && b.start < a.end;
 
 /// Single spaces, no space before punctuation, no loose ends.
 String tidy(String text) => text
@@ -247,7 +264,7 @@ Found<String>? findTime(String text) {
 
   // 9:30, 21:00, 9.30 with or without "at" / ב.
   final colon = RegExp(
-    '(?:\\bat |$_edge(?:ב|ב-|ל|ל-|עד ))?(\\d{1,2})[:.](\\d{2})(?:$englishMarker|$hebrewMarker)(?![\\d.:])',
+    '(?:\\bat |$_edge(?:ב|ב-|ל|ל-|עד ))?(\\d{1,2})[:.](\\d{2})$englishMarker$hebrewMarker(?![\\d.:])',
   ).firstMatch(lower);
   if (colon != null) {
     var hour = int.parse(colon[1]!);
