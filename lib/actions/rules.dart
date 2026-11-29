@@ -145,7 +145,11 @@ ActionPlan? _timer(_Said said) {
   ).hasMatch(said.lower)) {
     return null;
   }
+  // "Start the work timer" is time tracking, not a countdown.
+  if (RegExp(r'\bwork timer\b').hasMatch(said.lower)) return null;
   final length = findLength(said.lower);
+  // "How does a timer work?" is a question for the chat.
+  if (length == null && _asks(said.lower)) return null;
   return _plan(ZtActionCatalog.setTimer, {'seconds': length?.value});
 }
 
@@ -166,8 +170,18 @@ ActionPlan? _alarm(_Said said) {
       findTime(said.lower) ??
       // "alarm for 6:30" and "שעון מעורר ל-7" say the time without "at".
       _bareTime(said.lower);
+  if (time == null && _asks(said.lower)) return null;
   return _plan(ZtActionCatalog.setAlarm, {'time': time?.value});
 }
+
+/// Whether [lower] is a question rather than a command. "Can you set a
+/// timer for 5 minutes?" is both: callers ask only when no detail was found.
+bool _asks(String lower) =>
+    lower.trimRight().endsWith('?') ||
+    RegExp(
+      r'^(?:how|what|why|when|which|who|does|do|is|are|was|were|'
+      r'איך|למה|מה|מתי|איזה|האם|מי)(?:\s|$)',
+    ).hasMatch(lower);
 
 /// "for 7", "ל-7", "6:30": a number right after the alarm words.
 Found<String>? _bareTime(String lower) {
@@ -345,10 +359,12 @@ Map<String, Object?> _titled(
   bool withLength = false,
 }) {
   final day = findDay(rest, now);
-  final time = findTime(rest);
   final length = withLength ? findLength(rest) : null;
   // A length under five minutes is more likely part of the title.
   final keptLength = length != null && length.value >= 300 ? length : null;
+  // "ל-15 דקות" is a length: the same words are not also a time.
+  var time = findTime(rest);
+  if (time != null && length != null && overlaps(time, length)) time = null;
   var title = without(rest, [
     if (day != null) day,
     if (time != null) time,
