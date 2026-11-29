@@ -26,7 +26,7 @@ runs on any computer or a GitHub runner, with no graphics card.
 | Part | Source | Licence (re-check before a release) |
 |---|---|---|
 | The phrase and the look-alikes, in about 900 computer voices | piper-sample-generator with its LibriTTS-R generator | Code MIT; LibriTTS-R CC BY 4.0 |
-| Ordinary speech the model must ignore, and the false wake count | LibriSpeech dev-clean, test-clean, test-other | CC BY 4.0 |
+| Ordinary speech the model must ignore, and the false wake count | LibriSpeech dev-clean, test-clean, train-clean-100 (110 hours, with the same echo and noise as the phrase), test-other for the count | CC BY 4.0 |
 | Talk under the phrase, like a TV | LibriSpeech dev-other | CC BY 4.0 |
 | Kitchen, office, cafe, street, car and park noise | DEMAND (one microphone per place) | CC BY-SA 3.0 |
 | Room echo | MIT survey of everyday spaces, via openWakeWord's author on Hugging Face | To confirm |
@@ -41,9 +41,11 @@ the same reason: our negatives are computed from LibriSpeech.
 - **Hebrew speakers:** the voices are English only. Hebrew speakers say the
   same sounds, but Hebrew speech among the negatives (for example FLEURS,
   CC BY 4.0) and Hebrew-accented voices come next.
-- **Negatives:** about 11 hours of read speech, far less than
-  openWakeWord's 2,000 hours. The phone test's 8-hour false wake count
-  decides whether more is needed.
+- **Negatives:** about 110 hours of read speech plus noise, far less than
+  openWakeWord's 2,000 hours (ACAV100M, which is non-commercial only, so
+  not used). With 11 hours the medium model woke 40 times an hour on
+  speech it had not heard. More permissive speech (LibriSpeech
+  train-clean-360, FLEURS) is the next step if needed.
 
 ## Pass marks (from the plan)
 

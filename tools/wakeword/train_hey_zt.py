@@ -59,10 +59,12 @@ SIZES = {
     # clips per phrase group, test clips, training steps, rounds of
     # augmentation, hours of speech
     "smoke": dict(n=200, n_val=60, steps=600, rounds=1, speech_sets=["dev-clean"], fp_sets=["test-other"], fp_minutes=20),
-    "medium": dict(n=3000, n_val=500, steps=10000, rounds=1, speech_sets=["dev-clean", "test-clean"], fp_sets=["test-other"], fp_minutes=60),
+    # medium and full learn "no" from 110 hours of speech (LibriSpeech
+    # train-clean-100 too): 10 hours gave 40 false wakes an hour.
+    "medium": dict(n=3000, n_val=500, steps=10000, rounds=1, speech_sets=["dev-clean", "test-clean", "train-clean-100"], fp_sets=["test-other"], fp_minutes=60),
     # Sized to finish inside GitHub's 6 hour limit: voices alone run at
     # about 2.6 clips a second on a hosted runner.
-    "full": dict(n=8000, n_val=1000, steps=30000, rounds=2, speech_sets=["dev-clean", "test-clean"], fp_sets=["test-other"], fp_minutes=0),
+    "full": dict(n=10000, n_val=1000, steps=40000, rounds=2, speech_sets=["dev-clean", "test-clean", "train-clean-100"], fp_sets=["test-other"], fp_minutes=0),
 }
 
 GENERATOR_URL = "https://github.com/rhasspy/piper-sample-generator/releases/download/v2.0.0/en_US-libritts_r-medium.pt"
@@ -248,28 +250,70 @@ def clip_features(folder: Path, output: Path, total_length: int, background: Pat
                                     output_file=str(output), device="cpu", ncpu=max(1, (os.cpu_count() or 2) // 2))
 
 
-def speech_features(folders: list[Path], output: Path, total_length: int) -> None:
-    """Ordinary speech cut into clips of the model's length: all must be no."""
+def speech_features(folders: list[Path], output: Path, total_length: int, background: Path, rirs: Path) -> None:
+    """Ordinary speech cut into clips of the model's length: all must be no.
+
+    The phrase clips get room echo and noise, so the speech gets the same,
+    in the same share: otherwise the model learns that echo or noise means
+    yes. One clip in ten is noise alone (a kitchen, a street), also no.
+    """
+    from scipy.signal import fftconvolve
     from openwakeword.utils import compute_features_from_generator
 
     if output.exists():
         return
+    noises = []
+    for path in sorted(background.glob("*.wav")):
+        if not path.name.startswith("talk_"):
+            noises.append(soundfile.read(path, dtype="float32")[0])
+    echoes = [soundfile.read(path, dtype="float32")[0] for path in sorted(rirs.glob("*.wav"))]
+    rng = np.random.default_rng(11)
+
+    def noise_piece() -> np.ndarray:
+        noise = noises[rng.integers(len(noises))]
+        start = rng.integers(0, max(1, len(noise) - total_length))
+        piece = noise[start:start + total_length]
+        return np.pad(piece, (0, total_length - len(piece)))
+
+    def roughen(clip: np.ndarray) -> np.ndarray:
+        if echoes and rng.random() < 0.5:
+            echo = echoes[rng.integers(len(echoes))]
+            clip = fftconvolve(clip, echo)[:total_length].astype(np.float32)
+        if noises and rng.random() < 0.75:
+            noise = noise_piece()
+            snr = rng.uniform(0, 20)
+            power = np.mean(clip ** 2) + 1e-9
+            noise_power = np.mean(noise ** 2) + 1e-9
+            clip = clip + noise * np.sqrt(power / (noise_power * 10 ** (snr / 10)))
+        peak = np.max(np.abs(clip)) + 1e-9
+        return clip / peak * rng.uniform(0.1, 0.9)
+
     seconds = 0.0
     for audio in speech_stream(folders):
         seconds += len(audio) / RATE
-    n_total = int(seconds * RATE // total_length)
+    n_speech = int(seconds * RATE // total_length)
+    n_total = n_speech + (n_speech // 9 if noises else 0)
 
     def batches():
         buffer = np.zeros(0, dtype=np.float32)
         batch = []
+        made = 0
+
+        def add(clip: np.ndarray):
+            batch.append((np.clip(clip, -1, 1) * 32767).astype(np.int16))
+
         for audio in speech_stream(folders):
             buffer = np.concatenate([buffer, audio])
             while len(buffer) >= total_length:
-                batch.append((buffer[:total_length] * 32767).astype(np.int16))
+                add(roughen(buffer[:total_length]))
                 buffer = buffer[total_length:]
-                if len(batch) == 64:
-                    yield np.stack(batch)
-                    batch = []
+                made += 1
+                if noises and made % 9 == 0:
+                    noise = noise_piece()
+                    add(noise / (np.max(np.abs(noise)) + 1e-9) * rng.uniform(0.05, 0.9))
+                if len(batch) >= 64:
+                    yield np.stack(batch[:64])
+                    del batch[:64]
         if batch:
             yield np.stack(batch)
 
@@ -457,7 +501,7 @@ def main() -> None:
         for group, rounds in [("positive_train", size["rounds"]), ("lookalike_train", size["rounds"]),
                               ("positive_test", 1), ("lookalike_test", 1)]:
             clip_features(clips / group, features / f"{group}.npy", total_length, background, rirs, rounds)
-        speech_features(speech, features / "speech_train.npy", total_length)
+        speech_features(speech, features / "speech_train.npy", total_length, background, rirs)
         fp_hours = stream_features(fp_speech, features / "fp_stream.npy", size["fp_minutes"])
 
     with step("training"):
