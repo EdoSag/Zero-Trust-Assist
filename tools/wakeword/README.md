@@ -8,7 +8,8 @@ runs on any computer or a GitHub runner, with no graphics card.
 
 - **On GitHub:** Actions → "Hey ZT wake word" → Run workflow → `full`. It
   takes a few hours. The model (`hey_zt.onnx`) and `report.json` are kept
-  as the run's download for 30 days.
+  as the run's download for 30 days. Medium and full runs also push them
+  as a branch named `wake-word/model-<run id>`, to copy into the app.
 - **Check sizes:** `smoke` takes minutes and only checks the recipe runs
   (its model is too small to hear the phrase). `medium` takes about 1.5
   hours and shows the model learns; a pull request that changes

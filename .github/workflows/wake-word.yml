@@ -16,8 +16,9 @@ on:
   pull_request:
     paths: ['tools/wakeword/**', '.github/workflows/wake-word.yml']
 
+# Write access only to hand a trained model over as its own branch (below).
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: wake-word-${{ github.ref }}
@@ -77,8 +78,7 @@ jobs:
           GENERATOR_PATH: /tmp/psg
           PYTHONUNBUFFERED: '1'
         run: |
-          SIZE="${{ inputs.size }}"
-          [ -z "$SIZE" ] && SIZE=medium
+          SIZE="${{ inputs.size || 'medium' }}"
           /tmp/train/bin/python tools/wakeword/train_hey_zt.py --work "$RUNNER_TEMP/work" --size "$SIZE"
 
       # Saved even when a later step fails, so the next try starts faster.
@@ -100,3 +100,19 @@ jobs:
           path: ${{ runner.temp }}/work/model/
           if-no-files-found: warn
           retention-days: 30
+
+      # The app bundles the model, so a real-sized model is also pushed as a
+      # branch holding only hey_zt.onnx and report.json, ready to copy into
+      # the app's assets.
+      - name: Hand the model over as a branch
+        if: success() && (inputs.size || 'medium') != 'smoke'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/work/model"
+          git init -q -b model
+          git add hey_zt.onnx report.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Hey ZT wake word model from run ${{ github.run_id }}"
+          git push -q "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" \
+            "model:refs/heads/wake-word/model-${{ github.run_id }}"
