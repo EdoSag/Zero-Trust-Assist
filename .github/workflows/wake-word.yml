@@ -1,6 +1,6 @@
 # Trains the "Hey ZT" wake word model (tools/wakeword). Run it by hand from
-# the Actions tab. A pull request that changes the recipe runs the medium
-# size (about 1.5 hours), enough to show the model learns the phrase.
+# the Actions tab. A pull request that changes the recipe runs the full
+# size (about 2 hours), so each change is judged on the real model.
 # The model and its report are kept as the run's download for 30 days.
 name: Hey ZT wake word
 
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       size:
-        description: smoke (minutes, checks the recipe), medium (about 1.5 hours) or full (about 4 hours)
+        description: smoke (minutes, checks the recipe), medium (about 1 hour) or full (about 2 hours)
         required: true
         default: full
         type: choice
@@ -78,7 +78,7 @@ jobs:
           GENERATOR_PATH: /tmp/psg
           PYTHONUNBUFFERED: '1'
         run: |
-          SIZE="${{ inputs.size || 'medium' }}"
+          SIZE="${{ inputs.size || 'full' }}"
           /tmp/train/bin/python tools/wakeword/train_hey_zt.py --work "$RUNNER_TEMP/work" --size "$SIZE"
 
       # Saved even when a later step fails, so the next try starts faster.
@@ -105,7 +105,7 @@ jobs:
       # branch holding only hey_zt.onnx and report.json, ready to copy into
       # the app's assets.
       - name: Hand the model over as a branch
-        if: success() && (inputs.size || 'medium') != 'smoke'
+        if: success() && (inputs.size || 'full') != 'smoke'
         env:
           TOKEN: ${{ github.token }}
         run: |
