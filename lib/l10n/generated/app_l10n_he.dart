@@ -189,4 +189,41 @@ class AppL10nHe extends AppL10n {
   @override
   String get settingsPhoneTestHint =>
       'מודדת כמה מהר המודלים רצים בטלפון הזה. באנגלית.';
+
+  @override
+  String get actionDo => 'לבצע';
+
+  @override
+  String get actionCancel => 'ביטול';
+
+  @override
+  String actionMissing(String details) {
+    return 'חסר: $details. אפשר לומר שוב עם הפרטים.';
+  }
+
+  @override
+  String get actionByModel =>
+      'נקרא על ידי המודל. כדאי לבדוק את הפרטים לפני הלחיצה.';
+
+  @override
+  String get actionNotYet =>
+      'את זה ZT Assist עוד לא יודע לעשות. שאלות על הנתונים באפליקציות ושיחות לפי שם יגיעו בגרסה הבאה.';
+
+  @override
+  String actionGoesTo(String app) {
+    return 'ב-$app';
+  }
+
+  @override
+  String actionFinishThere(String app) {
+    return '$app תיפתח כדי לסיים שם.';
+  }
+
+  @override
+  String actionSavesThere(String app) {
+    return '$app תציג את זה לפני השמירה.';
+  }
+
+  @override
+  String get chatActing => 'מבצע…';
 }

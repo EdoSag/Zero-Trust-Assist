@@ -191,4 +191,41 @@ class AppL10nEn extends AppL10n {
   @override
   String get settingsPhoneTestHint =>
       'Measures how fast the models run on this phone. In English.';
+
+  @override
+  String get actionDo => 'Do it';
+
+  @override
+  String get actionCancel => 'Cancel';
+
+  @override
+  String actionMissing(String details) {
+    return 'Missing: $details. Say it again with them.';
+  }
+
+  @override
+  String get actionByModel =>
+      'Read by the model. Check the details before you tap.';
+
+  @override
+  String get actionNotYet =>
+      'ZT Assist can\'t do this one yet. Questions about your apps\' data and calls by name come in the next version.';
+
+  @override
+  String actionGoesTo(String app) {
+    return 'In $app';
+  }
+
+  @override
+  String actionFinishThere(String app) {
+    return '$app opens for you to finish there.';
+  }
+
+  @override
+  String actionSavesThere(String app) {
+    return '$app shows it before saving.';
+  }
+
+  @override
+  String get chatActing => 'Working…';
 }

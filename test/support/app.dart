@@ -158,6 +158,7 @@ List<Override> overridesFor(
   List<Conversation> conversations = const [],
   FakeEngine Function()? engine,
   FakeDeviceInfo? device,
+  List<Override> extra = const [],
 }) {
   world.prefs = InMemoryPreferencesStore();
   if (chosen != null) world.prefs.values['assist_model'] = chosen;
@@ -187,6 +188,7 @@ List<Override> overridesFor(
       (ref) =>
           (ref.watch(chatRepositoryProvider) as MemoryChatRepository).watch(),
     ),
+    ...extra,
   ];
 }
 
@@ -200,6 +202,7 @@ Widget app(
   List<Conversation> conversations = const [],
   FakeEngine Function()? engine,
   FakeDeviceInfo? device,
+  List<Override> extra = const [],
 }) {
   return ProviderScope(
     overrides: [
@@ -210,6 +213,7 @@ Widget app(
         conversations: conversations,
         engine: engine,
         device: device,
+        extra: extra,
       ),
     ],
     child: MaterialApp(

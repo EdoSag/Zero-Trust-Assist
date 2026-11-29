@@ -17,6 +17,7 @@ import kotlin.concurrent.thread
 class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        actions(flutterEngine)
         // What the phone test records next to its speed numbers: which phone,
         // how much memory, how hot, how much battery. Read by
         // lib/lab/device_info.dart.
@@ -44,6 +45,18 @@ class MainActivity : FlutterFragmentActivity() {
                         }
                         result.success(null)
                     }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun actions(flutterEngine: FlutterEngine) {
+        // ZT Assist's simple actions: see ActionIntents.
+        val intents = ActionIntents(this)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zt_assist/actions")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "send" -> result.success(intents.send(call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()))
                     else -> result.notImplemented()
                 }
             }

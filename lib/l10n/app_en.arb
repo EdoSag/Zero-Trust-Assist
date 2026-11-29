@@ -93,5 +93,42 @@
   "settingsModel": "Model",
   "settingsModelNone": "Not chosen yet",
   "settingsPhoneTest": "Phone test",
-  "settingsPhoneTestHint": "Measures how fast the models run on this phone. In English."
+  "settingsPhoneTestHint": "Measures how fast the models run on this phone. In English.",
+  "actionDo": "Do it",
+  "actionCancel": "Cancel",
+  "actionMissing": "Missing: {details}. Say it again with them.",
+  "@actionMissing": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "actionByModel": "Read by the model. Check the details before you tap.",
+  "actionNotYet": "ZT Assist can't do this one yet. Questions about your apps' data and calls by name come in the next version.",
+  "actionGoesTo": "In {app}",
+  "@actionGoesTo": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "actionFinishThere": "{app} opens for you to finish there.",
+  "@actionFinishThere": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "actionSavesThere": "{app} shows it before saving.",
+  "@actionSavesThere": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "chatActing": "Working…"
 }
