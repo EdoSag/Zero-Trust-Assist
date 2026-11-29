@@ -79,3 +79,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Runs the three small "Hey ZT" models (HeyZtDetector). Pinned exactly,
+    // like the other engines.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.31.1")
+}

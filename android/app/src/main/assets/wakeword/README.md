@@ -1,0 +1,12 @@
+# Hey ZT models
+
+Read by HeyZtDetector (android/app/src/main/kotlin/.../HeyZtDetector.kt).
+
+- `melspectrogram.onnx`, `embedding_model.onnx`: openWakeWord v0.5.1 release
+  files (https://github.com/dscripka/openWakeWord/releases/tag/v0.5.1),
+  Apache-2.0. The embedding model is openWakeWord's ONNX copy of Google's
+  speech_embedding model (Apache-2.0). Unchanged; the training recipe in
+  tools/wakeword makes its features with the same two models.
+- `hey_zt.onnx`: trained by tools/wakeword (the "Hey ZT wake word" workflow).
+  A model copied to the app's files folder as `wakeword/hey_zt.onnx` is used
+  instead, for trying a new one.

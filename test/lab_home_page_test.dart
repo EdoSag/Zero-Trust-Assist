@@ -159,7 +159,7 @@ void main() {
   ) async {
     await pumpHome(tester, _FixedStore(temp.path, const {}));
 
-    await tester.scrollUntilVisible(find.text('Download').first, 200);
+    await tester.scrollUntilVisible(find.text(labModels.first.title), 200);
     await tester.ensureVisible(find.text('Download').first);
     await tester.pump();
     await tester.tap(find.text('Download').first);
