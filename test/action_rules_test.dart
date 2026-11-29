@@ -152,5 +152,13 @@ void main() {
       expect(length('שעה ו-15 דקות'), 4500);
       expect(length('דקלה'), isNull);
     });
+    test('in Hebrew words', () {
+      expect(length('לחמש דקות'), 300);
+      expect(length('שלוש שעות'), 10800);
+      expect(length('עשרים דקות'), 1200);
+      expect(length('חמש עשרה דקות'), 900);
+      expect(length('ארבעים וחמש דקות'), 2700);
+      expect(length('שלושים שניות'), 30);
+    });
   });
 }

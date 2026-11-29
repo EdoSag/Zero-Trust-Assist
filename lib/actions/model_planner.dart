@@ -254,6 +254,18 @@ bool looksLikeCommand(String sentence) {
   final text = sentence.trim().toLowerCase();
   if (text.isEmpty || text.length > planLetters) return false;
   if (text.split(RegExp(r'\s+')).length > 25) return false;
+  // A sentence with a day or a time that asks nothing is likely something
+  // to put in the calendar or the list ("Dentist next Monday at 10:30").
+  final asks =
+      text.contains('?') ||
+      RegExp(
+        r'^(?:what|when|where|who|why|how|which|is|are|do|does|can|could|'
+        r'מה|מתי|איפה|מי|למה|איך|כמה|האם)(?:\s|$)',
+      ).hasMatch(text);
+  if (!asks &&
+      (findDay(text, DateTime.now()) != null || findTime(text) != null)) {
+    return true;
+  }
   return RegExp(
     r'^(?:remind|add|put|schedule|book|set|start|stop|log|record|track|'
     r'call|text|message|send|tell|turn|switch|open|note|write down|save|'

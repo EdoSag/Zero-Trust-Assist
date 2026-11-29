@@ -162,5 +162,9 @@ void main() {
     expect(looksLikeCommand('What is the capital of France?'), false);
     expect(looksLikeCommand('write me a poem about the sea'), false);
     expect(looksLikeCommand(''), false);
+    // A day or a time with no question is worth asking about.
+    expect(looksLikeCommand('Dentist appointment next Monday at 10:30'), true);
+    expect(looksLikeCommand('What time is it in Tokyo at 10:30?'), false);
+    expect(looksLikeCommand('מתי מחר השקיעה'), false);
   });
 }

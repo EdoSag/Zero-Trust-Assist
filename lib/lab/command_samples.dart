@@ -51,12 +51,7 @@ const commandSamples = <CommandSample>[
     'clock.setTimer',
     values: {'seconds': 5400},
   ),
-  CommandSample(
-    'טיימר לחמש דקות',
-    'clock.setTimer',
-    values: {'seconds': 300},
-    rules: false,
-  ),
+  CommandSample('טיימר לחמש דקות', 'clock.setTimer', values: {'seconds': 300}),
   CommandSample(
     'תפעיל טיימר ל-20 דקות',
     'clock.setTimer',
