@@ -59,7 +59,10 @@ SIZES = {
     # clips per phrase group, test clips, training steps, rounds of
     # augmentation, hours of speech
     "smoke": dict(n=200, n_val=60, steps=600, rounds=1, speech_sets=["dev-clean"], fp_sets=["test-other"], fp_minutes=20),
-    "full": dict(n=12000, n_val=2000, steps=40000, rounds=2, speech_sets=["dev-clean", "test-clean"], fp_sets=["test-other"], fp_minutes=0),
+    "medium": dict(n=3000, n_val=500, steps=10000, rounds=1, speech_sets=["dev-clean", "test-clean"], fp_sets=["test-other"], fp_minutes=60),
+    # Sized to finish inside GitHub's 6 hour limit: voices alone run at
+    # about 2.6 clips a second on a hosted runner.
+    "full": dict(n=8000, n_val=1000, steps=30000, rounds=2, speech_sets=["dev-clean", "test-clean"], fp_sets=["test-other"], fp_minutes=0),
 }
 
 GENERATOR_URL = "https://github.com/rhasspy/piper-sample-generator/releases/download/v2.0.0/en_US-libritts_r-medium.pt"

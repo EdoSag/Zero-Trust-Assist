@@ -1,6 +1,6 @@
 # Trains the "Hey ZT" wake word model (tools/wakeword). Run it by hand from
-# the Actions tab. A pull request that changes the recipe runs the quick
-# smoke size, to check it end to end.
+# the Actions tab. A pull request that changes the recipe runs the medium
+# size (about 1.5 hours), enough to show the model learns the phrase.
 # The model and its report are kept as the run's download for 30 days.
 name: Hey ZT wake word
 
@@ -8,11 +8,11 @@ on:
   workflow_dispatch:
     inputs:
       size:
-        description: smoke (minutes, checks the recipe) or full (hours)
+        description: smoke (minutes, checks the recipe), medium (about 1.5 hours) or full (about 4 hours)
         required: true
         default: full
         type: choice
-        options: [smoke, full]
+        options: [smoke, medium, full]
   pull_request:
     paths: ['tools/wakeword/**', '.github/workflows/wake-word.yml']
 
@@ -78,7 +78,7 @@ jobs:
           PYTHONUNBUFFERED: '1'
         run: |
           SIZE="${{ inputs.size }}"
-          [ -z "$SIZE" ] && SIZE=smoke
+          [ -z "$SIZE" ] && SIZE=medium
           /tmp/train/bin/python tools/wakeword/train_hey_zt.py --work "$RUNNER_TEMP/work" --size "$SIZE"
 
       # Saved even when a later step fails, so the next try starts faster.
