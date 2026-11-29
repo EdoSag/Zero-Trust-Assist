@@ -9,8 +9,8 @@ runs on any computer or a GitHub runner, with no graphics card.
 - **On GitHub:** Actions → "Hey ZT wake word" → Run workflow → `full`. It
   takes a few hours. The model (`hey_zt.onnx`) and `report.json` are kept
   as the run's download for 30 days.
-- **Smoke test:** push to a branch named `wake-word/<anything>`. That runs
-  the `smoke` size, a few minutes per step, to check the recipe end to end.
+- **Smoke test:** a pull request that changes `tools/wakeword` runs the
+  `smoke` size, a few minutes per step, to check the recipe end to end.
 - **On a computer:** two Python environments, as in the workflow:
   `requirements-voices.txt` (Python 3.11) and `requirements-train.txt` plus
   `pip install --no-deps openwakeword==0.6.0` (Python 3.10). Then

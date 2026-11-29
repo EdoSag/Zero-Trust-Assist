@@ -1,5 +1,6 @@
 # Trains the "Hey ZT" wake word model (tools/wakeword). Run it by hand from
-# the Actions tab, or push to a branch named wake-word/* to try the recipe.
+# the Actions tab. A pull request that changes the recipe runs the quick
+# smoke size, to check it end to end.
 # The model and its report are kept as the run's download for 30 days.
 name: Hey ZT wake word
 
@@ -12,8 +13,7 @@ on:
         default: full
         type: choice
         options: [smoke, full]
-  push:
-    branches: ['wake-word/**']
+  pull_request:
     paths: ['tools/wakeword/**', '.github/workflows/wake-word.yml']
 
 permissions:
