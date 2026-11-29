@@ -36,6 +36,10 @@ jobs:
 
       - name: Voice generator
         run: |
+          # The released package leaves out piper_train, which its generator
+          # imports, so the source at a fixed commit is used.
+          git clone --quiet https://github.com/rhasspy/piper-sample-generator /tmp/psg
+          git -C /tmp/psg checkout --quiet 2971426a55072f7d22fec416ca7800df8bd23207
           ${{ steps.voices-python.outputs.python-path }} -m venv /tmp/voices
           /tmp/voices/bin/pip install --quiet -r tools/wakeword/requirements-voices.txt
 
@@ -54,6 +58,7 @@ jobs:
       - name: Train
         env:
           GENERATOR_PYTHON: /tmp/voices/bin/python
+          GENERATOR_PATH: /tmp/psg
           PYTHONUNBUFFERED: '1'
         run: |
           SIZE="${{ inputs.size }}"

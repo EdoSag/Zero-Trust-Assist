@@ -198,6 +198,8 @@ def generate(work: Path, python: str, texts: list[str], folder: Path, count: int
              "--noise-scales", "0.667", "0.85", "--noise-scale-ws", "0.8", "1.0",
              "--output-dir", str(part)],
             check=True,
+            # The generator's source folder, which holds piper_train.
+            env={**os.environ, "PYTHONPATH": os.environ.get("GENERATOR_PATH", "")},
         )
         for clip in part.glob("*.wav"):
             audio, rate = soundfile.read(clip, dtype="float32")

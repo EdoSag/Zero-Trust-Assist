@@ -12,7 +12,9 @@ runs on any computer or a GitHub runner, with no graphics card.
 - **Smoke test:** a pull request that changes `tools/wakeword` runs the
   `smoke` size, a few minutes per step, to check the recipe end to end.
 - **On a computer:** two Python environments, as in the workflow:
-  `requirements-voices.txt` (Python 3.11) and `requirements-train.txt` plus
+  `requirements-voices.txt` (Python 3.11), with a clone of
+  piper-sample-generator at commit 2971426 in `GENERATOR_PATH` (its
+  release leaves out the `piper_train` code it needs), and `requirements-train.txt` plus
   `pip install --no-deps openwakeword==0.6.0` (Python 3.10). Then
   `GENERATOR_PYTHON=/path/to/voices/python python train_hey_zt.py --size full`.
 
