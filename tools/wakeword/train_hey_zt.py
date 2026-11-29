@@ -186,6 +186,12 @@ def generate(work: Path, python: str, texts: list[str], folder: Path, count: int
     if have >= count * 0.95:
         return
     model = download(GENERATOR_URL, work / "downloads" / "en_US-libritts_r-medium.pt")
+    # The generator reads its settings from a file beside the model, kept in
+    # the generator's source folder.
+    config = model.with_name(model.name + ".json")
+    if not config.exists():
+        source = Path(os.environ.get("GENERATOR_PATH", ".")) / "models" / config.name
+        shutil.copy(source, config)
     per_text = max(1, (count - have) // len(texts) + 1)
     for i, text in enumerate(texts):
         part = folder / f"part{i:03d}"

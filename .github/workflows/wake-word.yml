@@ -55,6 +55,18 @@ jobs:
           /tmp/train/bin/pip install --quiet --no-deps openwakeword==0.6.0
           /tmp/train/bin/python -c "import openwakeword.utils as u; u.download_models(model_names=['__none__'])"
 
+      # Downloads and prepared inputs take about 20 minutes; they do not
+      # change between runs.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/work/downloads
+            ${{ runner.temp }}/work/background
+            ${{ runner.temp }}/work/rirs
+            ${{ runner.temp }}/work/speech
+          key: wake-word-inputs-v1-${{ hashFiles('tools/wakeword/train_hey_zt.py') }}
+          restore-keys: wake-word-inputs-v1-
+
       - name: Train
         env:
           GENERATOR_PYTHON: /tmp/voices/bin/python
