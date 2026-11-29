@@ -365,11 +365,15 @@ def evaluate(model: Path, work: Path, fp_hours: float) -> dict:
     session = ort.InferenceSession(str(model), providers=["CPUExecutionProvider"])
     name = session.get_inputs()[0].name
     frames = session.get_inputs()[0].shape[1]
+    # openWakeWord exports a model that takes one window at a time, as the
+    # phone feeds it; a model with a free batch size gets 512.
+    fixed = session.get_inputs()[0].shape[0]
+    step = fixed if isinstance(fixed, int) and fixed > 0 else 512
 
     def scores(x: np.ndarray) -> np.ndarray:
         out = []
-        for i in range(0, len(x), 512):
-            out.append(session.run(None, {name: x[i:i + 512].astype(np.float32)})[0].reshape(-1))
+        for i in range(0, len(x), step):
+            out.append(session.run(None, {name: x[i:i + step].astype(np.float32)})[0].reshape(-1))
         return np.concatenate(out) if out else np.zeros(0)
 
     features = work / "features"
