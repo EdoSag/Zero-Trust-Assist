@@ -98,6 +98,14 @@ CommandOutcome judgeCommand(
   if (problems.isNotEmpty) {
     return out(CommandVerdict.wrongDetail, problems.join('; '));
   }
+  // A card missing what it needs (a task with no title) cannot be done,
+  // so it does not count, whatever the sample checks.
+  if (!plan.complete) {
+    return out(
+      CommandVerdict.wrongDetail,
+      'missing ${plan.missing.isEmpty ? 'person or number' : plan.missing.join(', ')}',
+    );
+  }
   return out(CommandVerdict.right);
 }
 

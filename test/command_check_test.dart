@@ -13,7 +13,20 @@ void main() {
     final sample = commandSamples.firstWhere((s) => s.text == sentence);
     final spec = ZtActionCatalog.byId(sample.action);
     if (spec == null) return null;
+    // Details the sample does not check are still filled, as a good model
+    // would.
+    final filler = <ZtFieldType, Object>{
+      ZtFieldType.text: sentence,
+      ZtFieldType.date: '2026-11-29',
+      ZtFieldType.time: '09:00',
+      ZtFieldType.minutes: 30,
+      ZtFieldType.seconds: 60,
+      ZtFieldType.number: 1,
+    };
     return ActionPlan(spec, {
+      for (final field in spec.fields)
+        if (field.required && filler[field.type] != null)
+          field.name: filler[field.type],
       for (final entry in sample.values.entries)
         entry.key: expectedValue(entry.value, now),
     }, source: ActionSource.model);
@@ -98,6 +111,22 @@ void main() {
     );
     expect(judged.verdict, CommandVerdict.wrongDetail);
     expect(judged.note, 'seconds 60, expected 600');
+    // An empty task is not a right answer, even where the sample checks
+    // no details.
+    final vague = commandSamples.firstWhere(
+      (s) => s.action == 'tasks.add' && s.values.isEmpty,
+    );
+    final empty = judgeCommand(
+      vague,
+      ActionPlan(
+        ZtActionCatalog.byId('tasks.add')!,
+        const {},
+        source: ActionSource.model,
+      ),
+      now,
+    );
+    expect(empty.verdict, CommandVerdict.wrongDetail);
+    expect(empty.note, 'missing title');
     expect(
       judgeCommand(
         timer,
