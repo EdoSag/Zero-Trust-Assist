@@ -343,6 +343,37 @@ Found<String>? findTime(String text) {
 /// A length of time in seconds: "10 minutes", "an hour and a half", "1h
 /// 30m", "90 seconds", "half an hour", "5 דקות", "שעה וחצי", "חצי שעה",
 /// "רבע שעה", "שעתיים", "דקה".
+/// Hebrew number words for lengths, in both genders ("חמש דקות", "שלוש
+/// שעות"). Longer words first, so "חמש עשרה" wins over "חמש".
+const _hebrewNumbers = <String, int>{
+  'חמש עשרה': 15,
+  'עשרים וחמש': 25,
+  'ארבעים וחמש': 45,
+  'שתיים': 2,
+  'שתי': 2,
+  'שלוש': 3,
+  'שלושה': 3,
+  'ארבע': 4,
+  'ארבעה': 4,
+  'חמש': 5,
+  'חמישה': 5,
+  'שש': 6,
+  'שישה': 6,
+  'שבע': 7,
+  'שבעה': 7,
+  'שמונה': 8,
+  'תשע': 9,
+  'תשעה': 9,
+  'עשר': 10,
+  'עשרה': 10,
+  'עשרים': 20,
+  'שלושים': 30,
+  'ארבעים': 40,
+  'חמישים': 50,
+  'שישים': 60,
+  'תשעים': 90,
+};
+
 Found<int>? findLength(String text) {
   final lower = text.toLowerCase();
   final words = _englishNumbers.keys.join('|');
@@ -372,9 +403,10 @@ Found<int>? findLength(String text) {
     if (seconds > 0) return Found(seconds, english.start, english.end);
   }
 
+  final hebrewWords = _hebrewNumbers.keys.join('|');
   final hebrew = RegExp(
     '$_edge(?:ל-?|של |ל)?(?:(חצי שעה|רבע שעה|חצי דקה|שעתיים|שעה|דקה|דקותיים)|'
-    '(\\d+(?:\\.\\d+)?)\\s*(שעות|שעה|דקות|דק[׳\']|דקה|שניות|שנייה|שניה))'
+    '(\\d+(?:\\.\\d+)?|$hebrewWords)\\s*(שעות|שעה|דקות|דק[׳\']|דקה|שניות|שנייה|שניה))'
     '( וחצי| ורבע)?'
     '(?:\\s*(?:ו-?|ו)(\\d+)\\s*(דקות|שניות))?$_end',
   ).firstMatch(lower);
@@ -398,7 +430,8 @@ Found<int>? findLength(String text) {
           : word.startsWith('שנ')
           ? 1
           : 60;
-      seconds = (num.parse(hebrew[2]!) * unit).round();
+      final amount = num.tryParse(hebrew[2]!) ?? _hebrewNumbers[hebrew[2]!]!;
+      seconds = (amount * unit).round();
     }
     if (hebrew[4] != null) {
       seconds += hebrew[4]!.contains('חצי') ? unit ~/ 2 : unit ~/ 4;

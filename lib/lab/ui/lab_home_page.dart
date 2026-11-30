@@ -10,6 +10,7 @@ import '../model_catalog.dart';
 import '../model_store.dart';
 import '../prompts.dart';
 import '../result_store.dart';
+import 'command_test_page.dart';
 import 'lab_chat_page.dart';
 import 'link_test_page.dart';
 import 'run_page.dart';
@@ -89,6 +90,20 @@ class _LabHomePageState extends State<LabHomePage> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => LabChatPage(model: model, modelPath: path),
+      ),
+    );
+    await _reload();
+  }
+
+  Future<void> _openCommandTest(LabModel model, String path) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => CommandTestPage(
+          model: model,
+          modelPath: path,
+          deviceInfo: widget.deviceInfo,
+          onActivity: widget.onActivity,
+        ),
       ),
     );
     await _reload();
@@ -277,6 +292,7 @@ class _LabHomePageState extends State<LabHomePage> {
                     onRun: (path) => _startRun(model, path),
                     onChat: (path) => _openChat(model, path),
                     onSearchTest: (path) => _openSearchTest(model, path),
+                    onCommandTest: (path) => _openCommandTest(model, path),
                   ),
               ],
             ),
@@ -508,6 +524,7 @@ class _ModelCard extends StatelessWidget {
     required this.onRun,
     required this.onChat,
     required this.onSearchTest,
+    required this.onCommandTest,
   });
 
   final LabModel model;
@@ -518,6 +535,7 @@ class _ModelCard extends StatelessWidget {
   final void Function(String path) onRun;
   final void Function(String path) onChat;
   final void Function(String path) onSearchTest;
+  final void Function(String path) onCommandTest;
 
   @override
   Widget build(BuildContext context) {
@@ -611,6 +629,14 @@ class _ModelCard extends StatelessWidget {
                       onPressed: path == null ? null : () => onChat(path),
                       icon: const Icon(Icons.chat_bubble_outline),
                       label: const Text('Chat'),
+                    ),
+                    OutlinedButton.icon(
+                      key: Key('command-test-${model.id}'),
+                      onPressed: path == null
+                          ? null
+                          : () => onCommandTest(path),
+                      icon: const Icon(Icons.bolt),
+                      label: const Text('Command test'),
                     ),
                   ],
                   IconButton(
