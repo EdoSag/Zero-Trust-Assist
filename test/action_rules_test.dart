@@ -167,6 +167,18 @@ void main() {
     final now = DateTime(2026, 11, 29, 10);
     ActionPlan? read(String text) => planByRules(text, now);
 
+    test('a task with a day and time stays a task', () {
+      final plan = read('add a task to water the plants tomorrow at 9')!;
+      expect(plan.spec.id, 'tasks.add');
+      expect(plan.values['title'], 'water the plants');
+      expect(plan.values['date'], '2026-11-30');
+      expect(plan.values['time'], '09:00');
+      expect(
+        read('add a reminder to call mom on Friday at 6pm')!.spec.id,
+        'tasks.add',
+      );
+    });
+
     test('a Hebrew evening after a colon time', () {
       expect(findTime('תעיר אותי ב-7:30 בערב')?.value, '19:30');
       expect(read('תעיר אותי ב-7:30 בערב')!.values['time'], '19:30');
