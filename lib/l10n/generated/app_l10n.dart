@@ -412,8 +412,20 @@ abstract class AppL10n {
   /// No description provided for @settingsPhoneTestHint.
   ///
   /// In en, this message translates to:
-  /// **'Measures how fast the models run on this phone. In English.'**
+  /// **'Model speed, typed commands and the \"Hey ZT\" listener. In English.'**
   String get settingsPhoneTestHint;
+
+  /// No description provided for @settingsHeyZt.
+  ///
+  /// In en, this message translates to:
+  /// **'\"Hey ZT\" listener (test)'**
+  String get settingsHeyZt;
+
+  /// No description provided for @settingsHeyZtHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tries how well it hears \"Hey ZT\" and what listening costs. The always-on switch comes after this test. In English.'**
+  String get settingsHeyZtHint;
 
   /// No description provided for @actionDo.
   ///
