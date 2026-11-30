@@ -1,0 +1,118 @@
+# Trains the "Hey ZT" wake word model (tools/wakeword). Run it by hand from
+# the Actions tab. A pull request that changes the recipe runs the full
+# size (about 2 hours), so each change is judged on the real model.
+# The model and its report are kept as the run's download for 30 days.
+name: Hey ZT wake word
+
+on:
+  workflow_dispatch:
+    inputs:
+      size:
+        description: smoke (minutes, checks the recipe), medium (about 1 hour) or full (about 2 hours)
+        required: true
+        default: full
+        type: choice
+        options: [smoke, medium, full]
+  pull_request:
+    paths: ['tools/wakeword/**', '.github/workflows/wake-word.yml']
+
+# Write access only to hand a trained model over as its own branch (below).
+permissions:
+  contents: write
+
+concurrency:
+  group: wake-word-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - uses: actions/setup-python@v5
+        id: voices-python
+        with:
+          python-version: '3.11'
+
+      - name: Voice generator
+        run: |
+          # The released package leaves out piper_train, which its generator
+          # imports, so the source at a fixed commit is used.
+          git clone --quiet https://github.com/rhasspy/piper-sample-generator /tmp/psg
+          git -C /tmp/psg checkout --quiet 2971426a55072f7d22fec416ca7800df8bd23207
+          ${{ steps.voices-python.outputs.python-path }} -m venv /tmp/voices
+          /tmp/voices/bin/pip install --quiet -r tools/wakeword/requirements-voices.txt
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Trainer
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libsndfile1
+          python -m venv /tmp/train
+          /tmp/train/bin/pip install --quiet -r tools/wakeword/requirements-train.txt
+          /tmp/train/bin/pip install --quiet --no-deps openwakeword==0.6.0
+          /tmp/train/bin/python -c "import openwakeword.utils as u; u.download_models(model_names=['__none__'])"
+
+      # Downloads and prepared inputs take about 20 minutes; they do not
+      # change between runs.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ runner.temp }}/work/downloads
+            ${{ runner.temp }}/work/background
+            ${{ runner.temp }}/work/rirs
+            ${{ runner.temp }}/work/speech
+          key: wake-word-inputs-v1-${{ github.run_id }}
+          restore-keys: wake-word-inputs-v1-
+
+      - name: Train
+        env:
+          GENERATOR_PYTHON: /tmp/voices/bin/python
+          GENERATOR_PATH: /tmp/psg
+          PYTHONUNBUFFERED: '1'
+        run: |
+          SIZE="${{ inputs.size || 'full' }}"
+          /tmp/train/bin/python tools/wakeword/train_hey_zt.py --work "$RUNNER_TEMP/work" --size "$SIZE"
+
+      # Saved even when a later step fails, so the next try starts faster.
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ${{ runner.temp }}/work/downloads
+            ${{ runner.temp }}/work/background
+            ${{ runner.temp }}/work/rirs
+            ${{ runner.temp }}/work/speech
+          key: wake-word-inputs-v1-${{ github.run_id }}
+
+      - name: Keep the model
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hey-zt-model
+          path: ${{ runner.temp }}/work/model/
+          if-no-files-found: warn
+          retention-days: 30
+
+      # The app bundles the model, so a real-sized model is also pushed as a
+      # branch holding only hey_zt.onnx and report.json, ready to copy into
+      # the app's assets.
+      - name: Hand the model over as a branch
+        if: success() && (inputs.size || 'full') != 'smoke'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/work/model"
+          git init -q -b model
+          git add hey_zt.onnx report.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Hey ZT wake word model from run ${{ github.run_id }}"
+          git push -q "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" \
+            "model:refs/heads/wake-word/model-${{ github.run_id }}"
