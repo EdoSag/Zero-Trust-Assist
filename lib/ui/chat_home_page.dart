@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../actions/action_words.dart';
+import '../actions/plan.dart';
 import '../chat/chat_controller.dart';
 import '../chat/conversation.dart';
 import '../l10n/l10n.dart';
@@ -91,6 +93,12 @@ class _ChatHomePageState extends ConsumerState<ChatHomePage> {
             ),
             if (chat.problem != null)
               _ProblemBar(chat: chat, onDismiss: controller.clearProblem),
+            if (chat.action case final action?)
+              _ActionCard(
+                plan: action,
+                onDo: controller.runAction,
+                onCancel: controller.cancelAction,
+              ),
             _Composer(
               input: _input,
               focus: _focus,
@@ -170,9 +178,11 @@ class _Messages extends StatelessWidget {
             );
           }
           return _Waiting(
-            label: chat.phase == ChatPhase.loadingModel
-                ? l.chatLoadingModel
-                : l.chatThinking,
+            label: switch (chat.phase) {
+              ChatPhase.loadingModel => l.chatLoadingModel,
+              ChatPhase.acting => l.chatActing,
+              _ => l.chatThinking,
+            },
           );
         }
         final message = messages[messages.length - 1 - (index - extra)];
@@ -311,6 +321,152 @@ class _Bubble extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// An action read from the last message: what it will do, in which app,
+/// and the buttons. Nothing happens without "Do it".
+class _ActionCard extends StatelessWidget {
+  const _ActionCard({
+    required this.plan,
+    required this.onDo,
+    required this.onCancel,
+  });
+
+  final ActionPlan plan;
+  final VoidCallback onDo;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final language = Localizations.localeOf(context).languageCode;
+    final app = targetApp(plan);
+    final runnable = plan.complete && canRunNow(plan);
+    final note = !canRunNow(plan)
+        ? l.actionNotYet
+        : !plan.complete
+        ? l.actionMissing(
+            [
+              for (final name in plan.missing) fieldName(name, language),
+              if (plan.missing.isEmpty)
+                '${fieldName('contact', language)} / ${fieldName('number', language)}',
+            ].join(', '),
+          )
+        : switch (plan.spec.route.name) {
+            'handOver' => l.actionSavesThere(app),
+            _
+                when plan.spec.id.startsWith('clock.') &&
+                    plan.spec.id != 'clock.showAlarms' =>
+              null,
+            _ => l.actionFinishThere(app),
+          };
+    return Container(
+      key: const Key('action-card'),
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            plan.spec.label.of(language),
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: scheme.onSecondaryContainer,
+            ),
+          ),
+          Text(
+            l.actionGoesTo(app),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSecondaryContainer,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final entry in plan.values.entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 88,
+                    child: Text(
+                      fieldName(entry.key, language),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSecondaryContainer,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      fieldValue(entry.key, entry.value, language),
+                      textDirection: directionOf(
+                        fieldValue(entry.key, entry.value, language),
+                      ),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSecondaryContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (plan.source == ActionSource.model && runnable)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                l.actionByModel,
+                key: const Key('action-by-model'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSecondaryContainer,
+                ),
+              ),
+            ),
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                note,
+                key: const Key('action-note'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSecondaryContainer,
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          // The suite's filled buttons are as wide as they may be, so each
+          // takes its share of the row.
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('action-cancel'),
+                  onPressed: onCancel,
+                  child: Text(l.actionCancel),
+                ),
+              ),
+              if (runnable) ...[
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(
+                    key: const Key('action-do'),
+                    onPressed: onDo,
+                    child: Text(l.actionDo),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }

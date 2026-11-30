@@ -3,6 +3,14 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
+import 'package:zt_actions/zt_actions.dart';
+
+import '../actions/action_runner.dart';
+import '../actions/action_words.dart';
+import '../actions/model_planner.dart';
+import '../actions/plan.dart';
+import '../actions/rules.dart';
+import '../actions/words.dart' show mostlyHebrew;
 import '../app/assist_settings.dart';
 import '../lab/model_store.dart';
 import '../models/assist_models.dart';
@@ -21,6 +29,9 @@ enum ChatPhase {
 
   /// Writing an answer.
   answering,
+
+  /// Carrying out the action the user tapped "Do it" on.
+  acting,
 }
 
 /// What went wrong with the last message.
@@ -45,6 +56,7 @@ class ChatState {
     this.partial = '',
     this.problem,
     this.problemDetail,
+    this.action,
   });
 
   /// The open conversation, or null for a new one nothing was written in.
@@ -57,6 +69,9 @@ class ChatState {
 
   /// The engine's own words for [problem], for the phone test's owner.
   final String? problemDetail;
+
+  /// An action read from the last message, waiting for "Do it" or Cancel.
+  final ActionPlan? action;
 
   bool get busy => phase != ChatPhase.idle;
 
@@ -149,7 +164,82 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
+  /// Shows [plan] as a card under [message], which is saved first.
+  Future<void> _offer(String message, ActionPlan plan) async {
+    final repository = ref.read(chatRepositoryProvider);
+    final conversation =
+        (state.conversation ??
+                Conversation.start(repository.newId(), DateTime.now()))
+            .withMessage(
+              ChatMessage(
+                role: ChatRole.user,
+                text: message,
+                at: DateTime.now(),
+              ),
+            );
+    final generation = ++_generation;
+    state = ChatState(conversation: conversation, action: plan);
+    final saved = await _save(conversation);
+    if (generation != _generation || saved) return;
+    state = ChatState(
+      conversation: conversation,
+      action: plan,
+      problem: ChatProblem.saveFailed,
+    );
+  }
+
+  /// Carries out the action on the card and says how it went.
+  Future<void> runAction() async {
+    final plan = state.action;
+    final conversation = state.conversation;
+    if (plan == null || conversation == null || state.busy) return;
+    final generation = ++_generation;
+    state = ChatState(conversation: conversation, phase: ChatPhase.acting);
+    final result = await ref.read(actionRunnerProvider).run(plan);
+    if (generation != _generation) return;
+    await _say(
+      conversation,
+      outcomeLine(plan, result, hebrew: _hebrew(conversation)),
+    );
+  }
+
+  /// Closes the card without doing anything.
+  Future<void> cancelAction() async {
+    final conversation = state.conversation;
+    if (state.action == null || conversation == null) return;
+    _generation++;
+    await _say(conversation, cancelledLine(hebrew: _hebrew(conversation)));
+  }
+
+  /// Whether the user wrote the last message in Hebrew.
+  bool _hebrew(Conversation conversation) {
+    final mine = conversation.messages.where((m) => m.role == ChatRole.user);
+    return mine.isNotEmpty && mostlyHebrew(mine.last.text);
+  }
+
+  /// Adds the assistant's [line] to [conversation] and saves it.
+  Future<void> _say(Conversation conversation, String line) async {
+    final said = conversation.withMessage(
+      ChatMessage(role: ChatRole.assistant, text: line, at: DateTime.now()),
+    );
+    final generation = _generation;
+    state = ChatState(conversation: said);
+    final saved = await _save(said);
+    if (generation != _generation || saved) return;
+    state = ChatState(conversation: said, problem: ChatProblem.saveFailed);
+  }
+
   Future<void> _send(String message) async {
+    // A message that sends a new one leaves the card behind unanswered.
+    if (state.action != null) {
+      state = ChatState(conversation: state.conversation);
+    }
+    // Common commands are read by rules at once, with no model at all.
+    final ruled = planByRules(message, DateTime.now());
+    if (ruled != null) {
+      await _offer(message, ruled);
+      return;
+    }
     final path = await _modelPath();
     if (path == null) {
       state = ChatState(
@@ -199,6 +289,38 @@ class ChatController extends Notifier<ChatState> {
       }
       // Stop pressed while the model was loading means no answer at all,
       // and a model taken back during the load has nothing to answer with.
+      // A sentence that sounds like a command no rule knew is shown to the
+      // model as a choice of actions first; "chat" means a normal answer.
+      if (loaded &&
+          !_stopRequested &&
+          generation == _generation &&
+          looksLikeCommand(message)) {
+        state = ChatState(
+          conversation: _named(conversation),
+          phase: ChatPhase.answering,
+        );
+        ActionPlan? planned;
+        try {
+          planned = await planByModel(
+            message,
+            DateTime.now(),
+            actions: ZtActionCatalog.all,
+            generate: (messages, maxTokens) => assistant
+                .answer(messages, maxTokens: maxTokens, temperature: 0)
+                .map((piece) => piece.text),
+            stop: assistant.cancel,
+          );
+        } on Object {
+          // The chat answer below still comes.
+        }
+        if (planned != null && !_stopRequested && generation == _generation) {
+          state = ChatState(
+            conversation: _named(conversation),
+            action: planned,
+          );
+          return;
+        }
+      }
       if (loaded && !_stopRequested && generation == _generation) {
         state = ChatState(
           conversation: _named(conversation),

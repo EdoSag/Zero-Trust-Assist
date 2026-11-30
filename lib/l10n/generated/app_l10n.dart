@@ -414,6 +414,60 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Measures how fast the models run on this phone. In English.'**
   String get settingsPhoneTestHint;
+
+  /// No description provided for @actionDo.
+  ///
+  /// In en, this message translates to:
+  /// **'Do it'**
+  String get actionDo;
+
+  /// No description provided for @actionCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get actionCancel;
+
+  /// No description provided for @actionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing: {details}. Say it again with them.'**
+  String actionMissing(String details);
+
+  /// No description provided for @actionByModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Read by the model. Check the details before you tap.'**
+  String get actionByModel;
+
+  /// No description provided for @actionNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'ZT Assist can\'t do this one yet. Questions about your apps\' data and calls by name come in the next version.'**
+  String get actionNotYet;
+
+  /// No description provided for @actionGoesTo.
+  ///
+  /// In en, this message translates to:
+  /// **'In {app}'**
+  String actionGoesTo(String app);
+
+  /// No description provided for @actionFinishThere.
+  ///
+  /// In en, this message translates to:
+  /// **'{app} opens for you to finish there.'**
+  String actionFinishThere(String app);
+
+  /// No description provided for @actionSavesThere.
+  ///
+  /// In en, this message translates to:
+  /// **'{app} shows it before saving.'**
+  String actionSavesThere(String app);
+
+  /// No description provided for @chatActing.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get chatActing;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

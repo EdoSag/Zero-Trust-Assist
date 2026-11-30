@@ -1051,6 +1051,15 @@ packages:
       url: "https://github.com/EdoSag/Zero-Trust-Core.git"
     source: git
     version: "1.0.1"
+  zt_actions:
+    dependency: "direct main"
+    description:
+      path: "packages/zt_actions"
+      ref: "53028891e974166bb95584c7036d4e31fadad659"
+      resolved-ref: "53028891e974166bb95584c7036d4e31fadad659"
+      url: "https://github.com/EdoSag/Zero-Trust-Core.git"
+    source: git
+    version: "0.1.0"
   zt_assist:
     dependency: "direct main"
     description:

@@ -52,5 +52,14 @@
   "settingsModel": "מודל",
   "settingsModelNone": "עדיין לא נבחר",
   "settingsPhoneTest": "בדיקת טלפון",
-  "settingsPhoneTestHint": "מודדת כמה מהר המודלים רצים בטלפון הזה. באנגלית."
+  "settingsPhoneTestHint": "מודדת כמה מהר המודלים רצים בטלפון הזה. באנגלית.",
+  "actionDo": "לבצע",
+  "actionCancel": "ביטול",
+  "actionMissing": "חסר: {details}. אפשר לומר שוב עם הפרטים.",
+  "actionByModel": "נקרא על ידי המודל. כדאי לבדוק את הפרטים לפני הלחיצה.",
+  "actionNotYet": "את זה ZT Assist עוד לא יודע לעשות. שאלות על הנתונים באפליקציות ושיחות לפי שם יגיעו בגרסה הבאה.",
+  "actionGoesTo": "ב-{app}",
+  "actionFinishThere": "{app} תיפתח כדי לסיים שם.",
+  "actionSavesThere": "{app} תציג את זה לפני השמירה.",
+  "chatActing": "מבצע…"
 }

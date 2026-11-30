@@ -1,7 +1,7 @@
 name: zerotrust_assist
 description: "Zero-Trust Assist: a private AI assistant that runs on your phone."
 publish_to: none
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.10.7
@@ -35,6 +35,14 @@ dependencies:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_assist
       ref: aaca1ba357a1e36df278207fb5886137cc8f2d5a
+  # How ZT Assist hands an action ("add a task") to the app that owns the
+  # data, and the shared list of actions. Pinned to a commit until a core
+  # release holds the package; then the same tag as zero_trust_core.
+  zt_actions:
+    git:
+      url: https://github.com/EdoSag/Zero-Trust-Core.git
+      path: packages/zt_actions
+      ref: 53028891e974166bb95584c7036d4e31fadad659
   flutter_riverpod: ^3.5.0
   supabase_flutter: ^2.9.0
   # Reset links from account emails (IncomingLinks).
