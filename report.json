@@ -1,0 +1,25 @@
+{
+  "caught_test_phrases": 0.18326693227091634,
+  "woke_on_look_alikes": 0.05238095238095238,
+  "false_wakes": 71,
+  "speech_hours": 5.34,
+  "false_wakes_per_hour": 13.292,
+  "frames": 16,
+  "bytes": 205430,
+  "size": "full",
+  "clip_samples": 32000,
+  "seconds": {
+    "inputs": 5041.5,
+    "voices": 1421.0,
+    "features": 4045.4,
+    "training": 568.2,
+    "check": 3.3
+  },
+  "phrases": [
+    "hey zee tee",
+    "hey z t",
+    "hey zeetee",
+    "hey zee-tee"
+  ],
+  "look_alikes": 50
+}
