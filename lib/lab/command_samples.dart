@@ -3,7 +3,9 @@
 ///
 /// The unit tests run them through the rules; the phone test runs every one
 /// through the whole planner, rules and model, and counts how many come out
-/// right. A day is written `+N`: N days after the day of the test.
+/// right. A day is written `+N`, N days after the day of the test, or `@N`,
+/// the coming weekday N (1 Monday ... 7 Sunday; said on that day, a week on),
+/// so the samples hold on any day of the week.
 library;
 
 class CommandSample {
@@ -32,11 +34,20 @@ class CommandSample {
 Object expectedValue(Object value, DateTime today) {
   if (value is String && RegExp(r'^\+\d+$').hasMatch(value)) {
     final day = DateTime(today.year, today.month, today.day + int.parse(value));
-    return '${day.year.toString().padLeft(4, '0')}-'
-        '${day.month.toString().padLeft(2, '0')}-'
-        '${day.day.toString().padLeft(2, '0')}';
+    return _isoDay(day);
+  }
+  if (value is String && RegExp(r'^@[1-7]$').hasMatch(value)) {
+    var ahead = (int.parse(value.substring(1)) - today.weekday) % 7;
+    if (ahead == 0) ahead = 7;
+    return _isoDay(DateTime(today.year, today.month, today.day + ahead));
   }
   return value;
+}
+
+String _isoDay(DateTime day) {
+  return '${day.year.toString().padLeft(4, '0')}-'
+      '${day.month.toString().padLeft(2, '0')}-'
+      '${day.day.toString().padLeft(2, '0')}';
 }
 
 const commandSamples = <CommandSample>[
@@ -125,7 +136,7 @@ const commandSamples = <CommandSample>[
   CommandSample(
     'תזכיר לי לקנות מתנה לדנה ביום שלישי',
     'tasks.add',
-    values: {'title': 'לקנות מתנה לדנה', 'date': '+2'},
+    values: {'title': 'לקנות מתנה לדנה', 'date': '@2'},
   ),
   CommandSample(
     'תזכיר לי מחר ב-8 להוציא את הזבל',
@@ -150,12 +161,12 @@ const commandSamples = <CommandSample>[
   CommandSample(
     'Schedule a meeting with Ron on Thursday at 3pm',
     'calendar.add',
-    values: {'date': '+4', 'time': '15:00'},
+    values: {'date': '@4', 'time': '15:00'},
   ),
   CommandSample(
     'תקבע פגישה עם רון ביום חמישי ב-15:00',
     'calendar.add',
-    values: {'date': '+4', 'time': '15:00'},
+    values: {'date': '@4', 'time': '15:00'},
   ),
   CommandSample(
     'Dentist appointment next Monday at 10:30 for an hour',
@@ -166,7 +177,7 @@ const commandSamples = <CommandSample>[
   CommandSample(
     'תוסיף ליומן ארוחת ערב אצל ההורים ביום שישי בשמונה בערב',
     'calendar.add',
-    values: {'date': '+5', 'time': '20:00'},
+    values: {'date': '@5', 'time': '20:00'},
   ),
 
   // Notes.
