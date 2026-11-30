@@ -5,6 +5,15 @@
          part of that encrypted sync. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- "Hey ZT": the listener hears the microphone on the phone while it
+         runs, scores each 80 ms and drops it. Nothing is recorded or sent.
+         Android shows a notification the whole time (a foreground service),
+         and the buzz says it heard the phrase. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
 
     <application
         android:supportsRtl="true"
@@ -53,6 +62,14 @@
             android:name=".AssistService"
             android:exported="true"
             android:process=":engine"/>
+        <!-- Listens for "Hey ZT" (HeyZtListenerService). Not exported: only
+             this app starts it. In a process of its own, so listening all day
+             never holds the chat's memory. -->
+        <service
+            android:name=".HeyZtListenerService"
+            android:exported="false"
+            android:foregroundServiceType="microphone"
+            android:process=":listen"/>
         <!-- Lets the engine reach the phone maker's OpenCL driver for GPU
              runs where there is one. Optional: without it the CPU is used. -->
         <uses-native-library android:name="libOpenCL.so" android:required="false"/>

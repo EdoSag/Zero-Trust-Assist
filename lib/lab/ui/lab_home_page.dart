@@ -13,6 +13,7 @@ import '../result_store.dart';
 import 'command_test_page.dart';
 import 'lab_chat_page.dart';
 import 'link_test_page.dart';
+import 'listener_test_page.dart';
 import 'run_page.dart';
 import 'search_test_page.dart';
 
@@ -271,6 +272,25 @@ class _LabHomePageState extends State<LabHomePage> {
                 MaterialPageRoute<void>(
                   builder: (context) =>
                       LinkTestPage(onActivity: widget.onActivity),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              key: const Key('open-listener-test'),
+              leading: const Icon(Icons.hearing),
+              title: const Text('"Hey ZT" listener'),
+              subtitle: const Text(
+                'How often it hears "Hey ZT", how often it wakes by itself, '
+                'and what listening costs in battery.',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) =>
+                      ListenerTestPage(deviceInfo: widget.deviceInfo),
                 ),
               ),
             ),

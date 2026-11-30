@@ -1,0 +1,167 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zero_trust_core/zero_trust_core.dart';
+import 'package:zerotrust_assist/app/assist_config.dart';
+import 'package:zerotrust_assist/lab/ui/listener_test_page.dart';
+import 'package:zerotrust_assist/lab/wake_listener.dart';
+
+class FakeWakeListener implements WakeListener {
+  FakeWakeListener({this.model = true, this.microphone = true});
+
+  final bool model;
+  final bool microphone;
+  final events$ = StreamController<WakeEvent>.broadcast();
+  double? startedWith;
+  int stops = 0;
+
+  @override
+  Future<bool> hasModel() async => model;
+
+  @override
+  Future<WakePermissions> permissions() async =>
+      WakePermissions(microphone: microphone, notifications: true);
+
+  @override
+  Future<void> start({required double threshold}) async =>
+      startedWith = threshold;
+
+  @override
+  Future<void> stop() async => stops++;
+
+  @override
+  Stream<WakeEvent> events() => events$.stream;
+
+  void status({
+    bool listening = true,
+    int wakes = 0,
+    String? problem,
+    DateTime? startedAt,
+  }) => events$.add(
+    WakeStatusEvent(
+      WakeStatus(
+        listening: listening,
+        wakes: wakes,
+        problem: problem,
+        peak: 0.3,
+        startedAt: startedAt,
+        cpuMs: 6000,
+        batteryStart: 80,
+        batteryNow: 80,
+        msPerChunk: 2.1,
+      ),
+    ),
+  );
+}
+
+Future<void> show(WidgetTester tester, FakeWakeListener listener) async {
+  tester.view.physicalSize = const Size(720, 3600);
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: ZtTheme.light(accent: assistAccent),
+      home: ListenerTestPage(listener: listener),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('a catch test counts catches and misses into the report', (
+    tester,
+  ) async {
+    final listener = FakeWakeListener();
+    await show(tester, listener);
+
+    await tester.tap(find.byKey(const Key('listener-start')));
+    await tester.pumpAndSettle();
+    expect(listener.startedWith, 0.5);
+
+    final started = DateTime.now().subtract(const Duration(minutes: 3));
+    listener.status(startedAt: started);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('listener-live')), findsOneWidget);
+    expect(find.byKey(const Key('listener-stop')), findsOneWidget);
+    // Stop, then "It missed", then what it hears, one under the other.
+    final stop = tester.getRect(find.byKey(const Key('listener-stop')));
+    final missed = tester.getRect(find.byKey(const Key('listener-missed')));
+    final live = tester.getRect(find.byKey(const Key('listener-live')));
+    expect(missed.top, greaterThanOrEqualTo(stop.bottom));
+    expect(live.top, greaterThanOrEqualTo(missed.bottom));
+    expect(stop.width, greaterThan(300));
+
+    listener.events$.add(const WakeHeard(score: 0.9, wakes: 1));
+    listener.status(startedAt: started, wakes: 9);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Heard "Hey ZT": 9'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('listener-missed')));
+    await tester.tap(find.byKey(const Key('listener-missed')));
+    await tester.pumpAndSettle();
+    expect(find.text('It missed (1)'), findsOneWidget);
+
+    // A buzz just before Stop, newer than the last status, still counts.
+    listener.events$.add(const WakeHeard(score: 0.8, wakes: 10));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Heard "Hey ZT": 10'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('listener-stop')));
+    await tester.tap(find.byKey(const Key('listener-stop')));
+    await tester.pumpAndSettle();
+    expect(listener.stops, 1);
+    // The listener's own "stopped" after the tap changes nothing.
+    listener.status(listening: false, wakes: 10);
+    await tester.pumpAndSettle();
+
+    final report = tester.widget<SelectableText>(
+      find.byKey(const Key('listener-report')),
+    );
+    expect(report.data, contains('Caught: 10, missed: 1, catch rate: 91%'));
+    expect(report.data, contains('Verdict: PASSED'));
+    expect(find.byKey(const Key('listener-start')), findsOneWidget);
+  });
+
+  testWidgets('stopping from the notification still gives the report', (
+    tester,
+  ) async {
+    final listener = FakeWakeListener();
+    await show(tester, listener);
+    await tester.tap(find.byKey(const Key('listener-kind')).last);
+    await tester.tap(find.text('False wakes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('listener-start')));
+    await tester.pumpAndSettle();
+
+    final started = DateTime.now().subtract(const Duration(hours: 1));
+    listener.status(startedAt: started, wakes: 2);
+    await tester.pumpAndSettle();
+    listener.status(listening: false);
+    await tester.pumpAndSettle();
+
+    final report = tester.widget<SelectableText>(
+      find.byKey(const Key('listener-report')),
+    );
+    expect(report.data, contains('False wakes: 2'));
+    expect(report.data, contains('Verdict: NOT YET'));
+  });
+
+  testWidgets('says so when the microphone is not allowed', (tester) async {
+    final listener = FakeWakeListener(microphone: false);
+    await show(tester, listener);
+    await tester.tap(find.byKey(const Key('listener-start')));
+    await tester.pumpAndSettle();
+    expect(listener.startedWith, isNull);
+    expect(find.byKey(const Key('listener-problem')), findsOneWidget);
+  });
+
+  testWidgets('cannot start without a model', (tester) async {
+    await show(tester, FakeWakeListener(model: false));
+    expect(find.byKey(const Key('listener-no-model')), findsOneWidget);
+    final start = tester.widget<FilledButton>(
+      find.byKey(const Key('listener-start')),
+    );
+    expect(start.onPressed, isNull);
+  });
+}

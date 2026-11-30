@@ -1,6 +1,6 @@
 /// Shown in the app and written into every results file. Kept equal to the
 /// version in `pubspec.yaml` by `test/app_info_test.dart`.
-const String appVersion = '0.2.1';
+const String appVersion = '0.3.0';
 
 /// The build number GitHub gave this APK, empty for a local build.
 const String buildNumber = String.fromEnvironment('ZT_BUILD');
