@@ -8,6 +8,7 @@ import 'package:zerotrust_assist/app/assist_settings.dart';
 import 'package:zerotrust_assist/chat/assistant.dart';
 import 'package:zerotrust_assist/chat/conversation.dart';
 import 'package:zerotrust_assist/lab/model_store.dart';
+import 'package:zerotrust_assist/lab/ui/listener_test_page.dart';
 import 'package:zerotrust_assist/models/assist_models.dart';
 import 'package:zerotrust_assist/ui/assist_home.dart';
 import 'package:zerotrust_assist/ui/chat_home_page.dart';
@@ -574,10 +575,30 @@ void main() {
       expect(find.text('Model'), findsOneWidget);
       expect(find.text('Small model'), findsOneWidget);
       expect(find.text('Phone test'), findsOneWidget);
+      expect(find.text('"Hey ZT" listener (test)'), findsOneWidget);
+      // One under the other, the listener last.
+      final phoneTest = tester.getRect(
+        find.byKey(const Key('setting-phone-test')),
+      );
+      final heyZt = tester.getRect(find.byKey(const Key('setting-hey-zt')));
+      expect(heyZt.top, greaterThanOrEqualTo(phoneTest.bottom));
+      expect(heyZt.left, phoneTest.left);
 
       await tester.tap(find.byKey(const Key('setting-model')));
       await tester.pumpAndSettle();
       expect(find.byType(ModelsPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the "Hey ZT" row opens the listener test', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        app(const Scaffold(body: AppSettingsRows()), world),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('setting-hey-zt')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ListenerTestPage), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

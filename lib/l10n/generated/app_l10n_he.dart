@@ -188,7 +188,14 @@ class AppL10nHe extends AppL10n {
 
   @override
   String get settingsPhoneTestHint =>
-      'מודדת כמה מהר המודלים רצים בטלפון הזה. באנגלית.';
+      'מהירות המודלים, פקודות כתובות וההאזנה ל-\"Hey ZT\". באנגלית.';
+
+  @override
+  String get settingsHeyZt => 'האזנה ל-\"Hey ZT\" (בדיקה)';
+
+  @override
+  String get settingsHeyZtHint =>
+      'בודקת כמה טוב היא שומעת \"Hey ZT\" וכמה סוללה זה עולה. המתג הקבוע יגיע אחרי הבדיקה. באנגלית.';
 
   @override
   String get actionDo => 'לבצע';
