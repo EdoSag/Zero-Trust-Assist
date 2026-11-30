@@ -102,18 +102,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('It missed (1)'), findsOneWidget);
 
+    // A buzz just before Stop, newer than the last status, still counts.
+    listener.events$.add(const WakeHeard(score: 0.8, wakes: 10));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Heard "Hey ZT": 10'), findsOneWidget);
+
     await tester.ensureVisible(find.byKey(const Key('listener-stop')));
     await tester.tap(find.byKey(const Key('listener-stop')));
     await tester.pumpAndSettle();
     expect(listener.stops, 1);
     // The listener's own "stopped" after the tap changes nothing.
-    listener.status(listening: false, wakes: 9);
+    listener.status(listening: false, wakes: 10);
     await tester.pumpAndSettle();
 
     final report = tester.widget<SelectableText>(
       find.byKey(const Key('listener-report')),
     );
-    expect(report.data, contains('Caught: 9, missed: 1, catch rate: 90%'));
+    expect(report.data, contains('Caught: 10, missed: 1, catch rate: 91%'));
     expect(report.data, contains('Verdict: PASSED'));
     expect(find.byKey(const Key('listener-start')), findsOneWidget);
   });

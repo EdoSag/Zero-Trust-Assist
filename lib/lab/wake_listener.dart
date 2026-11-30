@@ -51,6 +51,8 @@ class WakeStatus {
   /// Battery percent when listening started, and now.
   final int? batteryStart;
   final int? batteryNow;
+
+  /// Whether the phone charged at any moment since listening started.
   final bool charging;
 
   /// How long scoring 80 ms of sound takes, on average.
@@ -213,9 +215,7 @@ class WakeTestResult {
     },
     // Two false wakes fail it at once; a pass needs the whole 8 hours.
     WakeTestKind.quiet =>
-      _hours >= 8 && wakes / _hours <= 1 / 8
-          ? true
-          : (wakes >= 2 && _hours <= 8 ? false : null),
+      _hours >= 8 ? wakes / _hours <= 1 / 8 : (wakes >= 2 ? false : null),
   };
 
   /// The AX0 battery mark: at most 1% an hour while always listening.

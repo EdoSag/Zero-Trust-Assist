@@ -79,6 +79,16 @@ void main() {
       );
     });
 
+    test('a long run over the limit fails rather than being too short', () {
+      final r = result(
+        kind: WakeTestKind.quiet,
+        wakes: 2,
+        duration: const Duration(hours: 9),
+      );
+      expect(r.passed, isFalse);
+      expect(r.describe(), contains('Verdict: NOT YET'));
+    });
+
     test('counts false wakes, processor and battery an hour', () {
       final r = result(
         kind: WakeTestKind.quiet,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -40,6 +41,9 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
   String? _phone;
   DateTime? _lastWake;
 
+  /// The count from the last buzz: it can be newer than the last status.
+  int _heard = 0;
+
   bool get _listening => _status?.listening ?? false;
 
   @override
@@ -72,8 +76,9 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
     if (!mounted) return;
     setState(() {
       switch (event) {
-        case WakeHeard():
+        case WakeHeard(:final wakes):
           _lastWake = DateTime.now();
+          _heard = wakes;
         case WakeStatusEvent(:final status):
           if (status.problem != null) _problem = _problemText(status.problem!);
           // Stopped by itself or from its notification: the result comes
@@ -98,6 +103,7 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
       _result = null;
       _missed = 0;
       _lastWake = null;
+      _heard = 0;
     });
     final allowed = await widget.listener.permissions();
     if (!mounted) return;
@@ -129,7 +135,7 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
         kind: _kind,
         noisy: _noisy,
         threshold: _threshold,
-        wakes: status.wakes,
+        wakes: max(status.wakes, _heard),
         missed: _missed,
         duration: DateTime.now().difference(started),
         cpuMs: status.cpuMs,
@@ -141,7 +147,10 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
         appVersion: appVersionLabel,
       );
     }
-    _status = WakeStatus(listening: false, wakes: status?.wakes ?? 0);
+    _status = WakeStatus(
+      listening: false,
+      wakes: max(status?.wakes ?? 0, _heard),
+    );
   }
 
   @override
@@ -268,7 +277,7 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
           ],
           if (_listening && status != null) ...[
             const SizedBox(height: 16),
-            _LiveCard(status: status, lastWake: _lastWake),
+            _LiveCard(status: status, lastWake: _lastWake, heard: _heard),
           ],
           if (result != null) ...[
             const SizedBox(height: 16),
@@ -315,10 +324,15 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
 
 /// What the listener hears right now.
 class _LiveCard extends StatelessWidget {
-  const _LiveCard({required this.status, required this.lastWake});
+  const _LiveCard({
+    required this.status,
+    required this.lastWake,
+    required this.heard,
+  });
 
   final WakeStatus status;
   final DateTime? lastWake;
+  final int heard;
 
   @override
   Widget build(BuildContext context) {
@@ -340,7 +354,7 @@ class _LiveCard extends StatelessWidget {
             LinearProgressIndicator(value: status.peak.clamp(0, 1)),
             const SizedBox(height: 12),
             Text(
-              'Heard "Hey ZT": ${status.wakes}'
+              'Heard "Hey ZT": ${max(status.wakes, heard)}'
               '${wake == null ? '' : ' (last at ${_clock(wake)})'}',
               key: const Key('listener-wakes'),
               style: theme.textTheme.titleMedium,
@@ -352,7 +366,7 @@ class _LiveCard extends StatelessWidget {
               '${status.msPerChunk.toStringAsFixed(1)} ms per 80 ms of sound. '
               'Battery ${status.batteryStart ?? '-'}% to '
               '${status.batteryNow ?? '-'}%'
-              '${status.charging ? ' (charging)' : ''}.',
+              '${status.charging ? ' (charged during the run)' : ''}.',
               style: theme.textTheme.bodySmall,
             ),
           ],

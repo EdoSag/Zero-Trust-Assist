@@ -118,6 +118,9 @@ class HeyZtListenerService : Service() {
         var lastStatus = 0L
         var chunks = 0L
         var busyNanos = 0L
+        // Charged at any moment of the run: then its battery numbers say
+        // nothing about what listening costs.
+        var charged = battery.isCharging
         try {
             recorder.startRecording()
             while (listening) {
@@ -144,6 +147,7 @@ class HeyZtListenerService : Service() {
                 }
                 if (now - lastStatus >= STATUS_EVERY_MS) {
                     lastStatus = now
+                    charged = charged || battery.isCharging
                     send(
                         Intent(BROADCAST_STATUS)
                             .putExtra(EXTRA_LISTENING, true)
@@ -153,7 +157,7 @@ class HeyZtListenerService : Service() {
                             .putExtra(EXTRA_CPU_MS, Process.getElapsedCpuTime() - startCpu)
                             .putExtra(EXTRA_BATTERY_START, startBattery)
                             .putExtra(EXTRA_BATTERY_NOW, battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY))
-                            .putExtra(EXTRA_CHARGING, battery.isCharging)
+                            .putExtra(EXTRA_CHARGING, charged)
                             .putExtra(EXTRA_MS_PER_CHUNK, if (chunks == 0L) 0.0 else busyNanos / 1e6 / chunks),
                     )
                     peak = 0f
