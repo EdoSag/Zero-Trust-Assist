@@ -1,0 +1,122 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Used to download a model file, and to sign in and sync the
+         encrypted chats with the shared Zero-Trust account. What is typed
+         to the model and what it answers is never sent anywhere except as
+         part of that encrypted sync. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- "Hey ZT": the listener hears the microphone on the phone while it
+         runs, scores each 80 ms and drops it. Nothing is recorded or sent.
+         Android shows a notification the whole time (a foreground service),
+         and the buzz says it heard the phrase. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+
+    <application
+        android:supportsRtl="true"
+        android:label="ZT Assist"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Specifies an Android theme to apply to this Activity as soon as
+                 the Android process has started. This theme is visible to the user
+                 while the Flutter UI initializes. After that, this theme continues
+                 to determine the Window background behind the Flutter UI. -->
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Links are handled by the app's own code (app_links, see
+                 IncomingLinks), not Flutter's router: AppGate has no route
+                 for them. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
+            <!-- Password-reset emails: https://zerotrust.bz/auth/assist/#token_hash=… -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="zerotrust.bz" android:pathPrefix="/auth/assist/"/>
+            </intent-filter>
+        </activity>
+        <!-- Answers the other Zero-Trust apps (a summary of a note, a
+             correction). Open to bind, but every message is checked: only
+             apps signed with the same key as this one are answered (see
+             AssistService.java). In a process of its own, so the model's
+             memory is given back when the last app lets go. -->
+        <service
+            android:name=".AssistService"
+            android:exported="true"
+            android:process=":engine"/>
+        <!-- Listens for "Hey ZT" (HeyZtListenerService). Not exported: only
+             this app starts it. In a process of its own, so listening all day
+             never holds the chat's memory. -->
+        <service
+            android:name=".HeyZtListenerService"
+            android:exported="false"
+            android:foregroundServiceType="microphone"
+            android:process=":listen"/>
+        <!-- Lets the engine reach the phone maker's OpenCL driver for GPU
+             runs where there is one. Optional: without it the CPU is used. -->
+        <uses-native-library android:name="libOpenCL.so" android:required="false"/>
+        <uses-native-library android:name="libOpenCL-pixel.so" android:required="false"/>
+        <!-- Don't delete the meta-data below.
+             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+    </application>
+    <!-- Required to query activities that can process text, see:
+         https://developer.android.com/training/package-visibility and
+         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+
+         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- The other Zero-Trust apps, which ZT Assist's actions open or
+             send requests to (an alarm to ZT Clock, a number to ZT Phone).
+             Android 11+ only shows an app the apps it names. -->
+        <package android:name="dev.sagron.zerotrustnotes"/>
+        <package android:name="dev.sagron.zerotrusttasks"/>
+        <package android:name="dev.sagron.zerotrustfitness"/>
+        <package android:name="dev.sagron.zerotrustcontacts"/>
+        <package android:name="dev.sagron.zerotrustclock"/>
+        <package android:name="dev.sagron.zerotrusttime"/>
+        <package android:name="dev.sagron.zerotrustquests"/>
+        <package android:name="dev.sagron.zerotrustcalendar"/>
+        <package android:name="dev.sagron.zerotrustbrowser"/>
+        <package android:name="dev.sagron.zerotrustphone"/>
+        <package android:name="dev.sagron.zerotrustcamera"/>
+        <package android:name="dev.sagron.zerotrustgallery"/>
+        <package android:name="dev.sagron.zerotrusthome"/>
+        <package android:name="dev.sagron.zerotrustfamily"/>
+        <package android:name="dev.sagron.zerotrustmeds"/>
+        <package android:name="dev.sagron.zerotrustkeyboard"/>
+        <package android:name="dev.sagron.zerotrustauthenticator"/>
+        <package android:name="dev.sagron.zerotrustprivacy"/>
+        <package android:name="dev.sagron.zerotrustmessages"/>
+        <package android:name="dev.sagron.zerotrustdoctor"/>
+        <!-- Opening the privacy policy, terms and support pages. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+    </queries>
+</manifest>
