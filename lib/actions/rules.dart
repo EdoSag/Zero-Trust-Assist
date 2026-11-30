@@ -412,6 +412,14 @@ ActionPlan? _addEvent(_Said said) {
   final generic =
       english != null &&
       !RegExp(r'event|meeting|appointment|calendar').hasMatch(said.lower);
+  // "Add a task to water the plants tomorrow at 9" names its own kind: the
+  // task, reminder or note rules take it.
+  if (generic &&
+      RegExp(
+        r'^(?:add|create|make|put|set)(?: a| an)? (?:task|to-?do|reminder|note)\b',
+      ).hasMatch(said.lower)) {
+    return null;
+  }
   // "Add milk to the list" and "put the kettle on" are not events: without
   // the word event, meeting, appointment or calendar, an event needs a day
   // and a time.
