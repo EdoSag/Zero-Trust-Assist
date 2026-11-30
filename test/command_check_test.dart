@@ -69,6 +69,24 @@ void main() {
     expect(result.passed, rulesOnly >= CommandCheckResult.passMark);
   });
 
+  // The phone test runs on whatever day it is: a sample that names a
+  // weekday must expect that weekday, not a fixed number of days.
+  test(
+    'the rules score the same on every day of the week, at any hour',
+    () async {
+      final rulesOnly = commandSamples
+          .where((s) => s.rules || s.action == 'chat')
+          .length;
+      for (var day = 0; day < 7; day++) {
+        for (final hour in [1, 10, 23]) {
+          final when = DateTime(2026, 11, 30 + day, hour);
+          final result = await runCommandCheck((_, _) async => null, now: when);
+          expect(result.right, rulesOnly, reason: '$when');
+        }
+      }
+    },
+  );
+
   test('one wrong person fails the test, however many are right', () async {
     final call = commandSamples.firstWhere((s) => s.action == 'phone.call');
     final judged = judgeCommand(
