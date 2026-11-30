@@ -190,7 +190,14 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get settingsPhoneTestHint =>
-      'Measures how fast the models run on this phone. In English.';
+      'Model speed, typed commands and the \"Hey ZT\" listener. In English.';
+
+  @override
+  String get settingsHeyZt => '\"Hey ZT\" listener (test)';
+
+  @override
+  String get settingsHeyZtHint =>
+      'Tries how well it hears \"Hey ZT\" and what listening costs. The always-on switch comes after this test. In English.';
 
   @override
   String get actionDo => 'Do it';

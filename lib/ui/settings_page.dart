@@ -9,6 +9,7 @@ import '../chat/assistant.dart';
 import '../l10n/l10n.dart';
 import '../lab/result_store.dart';
 import '../lab/ui/lab_home_page.dart';
+import '../lab/ui/listener_test_page.dart';
 import '../models/assist_models.dart';
 import 'models_page.dart';
 
@@ -44,7 +45,8 @@ class AssistSettingsPage extends ConsumerWidget {
   }
 }
 
-/// Assist's own rows: which model answers, and the phone test.
+/// Assist's own rows: which model answers, the phone test, and the
+/// "Hey ZT" listener test.
 class AppSettingsRows extends ConsumerWidget {
   const AppSettingsRows({super.key});
 
@@ -93,6 +95,20 @@ class AppSettingsRows extends ConsumerWidget {
           title: Text(l.settingsPhoneTest),
           subtitle: Text(l.settingsPhoneTestHint),
           onTap: () => _openPhoneTest(context, ref),
+        ),
+        // Straight to the "Hey ZT" test, so it is found without knowing it
+        // sits inside the phone test. It loads no chat model.
+        ListTile(
+          key: const Key('setting-hey-zt'),
+          leading: const Icon(Icons.hearing),
+          title: Text(l.settingsHeyZt),
+          subtitle: Text(l.settingsHeyZtHint),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  ListenerTestPage(deviceInfo: ref.read(deviceInfoProvider)),
+            ),
+          ),
         ),
       ],
     );
