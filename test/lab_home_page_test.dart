@@ -119,6 +119,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Compare all shows once two search models are downloaded', (
+    tester,
+  ) async {
+    final search = labModels.where((m) => m.search).toList();
+    final one = _FixedStore(temp.path, {
+      search[0].id: const ModelState(ModelStage.ready, path: '/m/s0'),
+    });
+    await pumpHome(tester, one);
+    await tester.scrollUntilVisible(find.text('Search test'), 200);
+    expect(find.text('Compare all'), findsNothing);
+
+    final two = _FixedStore(temp.path, {
+      search[0].id: const ModelState(ModelStage.ready, path: '/m/s0'),
+      search[2].id: const ModelState(ModelStage.ready, path: '/m/s2'),
+    });
+    await pumpHome(tester, two);
+    await tester.scrollUntilVisible(find.text('Compare all').first, 200);
+    // One on each downloaded search model's card, next to its Search test.
+    expect(find.text('Search test'), findsNWidgets(2));
+    expect(find.text('Compare all'), findsNWidgets(2));
+    await tester.ensureVisible(find.text('Compare all').first);
+    await tester.pump();
+    final test = tester.getRect(
+      find.widgetWithText(FilledButton, 'Search test').first,
+    );
+    final compare = tester.getRect(
+      find.widgetWithText(OutlinedButton, 'Compare all').first,
+    );
+    expect(compare.top, greaterThanOrEqualTo(test.top - 1));
+    expect(compare.right, lessThanOrEqualTo(360));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Run test asks how long and on which chip', (tester) async {
     final store = _FixedStore(temp.path, {
       labModels[0].id: const ModelState(ModelStage.ready, path: '/m/a'),

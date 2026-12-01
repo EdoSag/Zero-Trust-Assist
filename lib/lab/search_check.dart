@@ -9,6 +9,8 @@ library;
 
 import 'dart:math' as math;
 
+import 'model_catalog.dart';
+
 /// One note of the pile.
 class SearchNote {
   const SearchNote(this.id, this.text);
@@ -249,14 +251,6 @@ const List<SearchQuestion> searchQuestions = [
   ),
 ];
 
-/// The words the search model wants in front of a question. The model was
-/// trained with them; without them it finds less.
-String searchQuestionPrompt(String question) =>
-    'task: search result | query: ${question.trim()}';
-
-/// The words the search model wants in front of a text that is searched.
-String searchNotePrompt(String text) => 'title: none | text: ${text.trim()}';
-
 /// How alike two vectors point: 1 for the same direction, 0 for unrelated.
 double cosine(List<double> a, List<double> b) {
   final length = math.min(a.length, b.length);
@@ -403,6 +397,7 @@ Future<SearchReport> runSearchCheck(
   Future<List<List<double>>> Function(List<String> texts) embed, {
   List<SearchNote> notes = searchNotes,
   List<SearchQuestion> questions = searchQuestions,
+  SearchWording wording = embeddingGemmaWording,
   void Function(int done, int total)? onProgress,
 }) async {
   final total = notes.length + questions.length;
@@ -412,7 +407,7 @@ Future<SearchReport> runSearchCheck(
   final vectors = <String, List<double>>{};
   final index = Stopwatch()..start();
   for (final note in notes) {
-    vectors[note.id] = (await embed([searchNotePrompt(note.text)])).single;
+    vectors[note.id] = (await embed([wording.keep(note.text)])).single;
     onProgress?.call(++done, total);
   }
   index.stop();
@@ -420,7 +415,7 @@ Future<SearchReport> runSearchCheck(
   final answers = <SearchAnswer>[];
   for (final question in questions) {
     final watch = Stopwatch()..start();
-    final asked = (await embed([searchQuestionPrompt(question.text)])).single;
+    final asked = (await embed([wording.ask(question.text)])).single;
     watch.stop();
     final order = notes.map((note) => note.id).toList()
       ..sort(
@@ -447,4 +442,86 @@ Future<SearchReport> runSearchCheck(
     indexMilliseconds: index.elapsedMilliseconds,
     answers: answers,
   );
+}
+
+/// How one search model did in a comparison: its report, or why it did not
+/// run.
+class SearchRun {
+  const SearchRun({
+    required this.title,
+    this.report,
+    this.loadMilliseconds,
+    this.error,
+  });
+
+  final String title;
+  final SearchReport? report;
+  final int? loadMilliseconds;
+  final String? error;
+}
+
+/// [runs] best first: the most Hebrew notes on top, then among the first
+/// three, then all notes on top, then the faster search. Runs that failed
+/// come last.
+List<SearchRun> rankSearchRuns(List<SearchRun> runs) {
+  int compare(SearchRun a, SearchRun b) {
+    final x = a.report;
+    final y = b.report;
+    if (x == null || y == null) {
+      return (x == null ? 1 : 0) - (y == null ? 1 : 0);
+    }
+    for (final (p, q) in [
+      (x.first(SearchGroup.hebrew), y.first(SearchGroup.hebrew)),
+      (x.firstThree(SearchGroup.hebrew), y.firstThree(SearchGroup.hebrew)),
+      (x.first(), y.first()),
+      (x.firstThree(), y.firstThree()),
+    ]) {
+      if (p != q) return q.compareTo(p);
+    }
+    return x.millisecondsPerQuestion.compareTo(y.millisecondsPerQuestion);
+  }
+
+  // A stable sort, so equal runs keep their order.
+  final indexed = runs.indexed.toList()
+    ..sort((a, b) {
+      final order = compare(a.$2, b.$2);
+      return order != 0 ? order : a.$1.compareTo(b.$1);
+    });
+  return [for (final (_, run) in indexed) run];
+}
+
+/// The comparison as text: one line per model, best first, then which one
+/// to build on.
+String compareSearchRuns(List<SearchRun> runs) {
+  final ranked = rankSearchRuns(runs);
+  final out = StringBuffer()
+    ..writeln('Search models compared, best Hebrew first')
+    ..writeln('(right note on top / among the first three)');
+  for (final (index, run) in ranked.indexed) {
+    final report = run.report;
+    if (report == null) {
+      out.writeln('${index + 1}. ${run.title}: did not run (${run.error})');
+      continue;
+    }
+    String score([SearchGroup? group]) =>
+        '${report.first(group)} / ${report.firstThree(group)} of '
+        '${report.asked(group)}';
+    out.writeln(
+      '${index + 1}. ${run.title}: Hebrew ${score(SearchGroup.hebrew)}, '
+      'all ${score()}, ${report.millisecondsPerNote.round()} ms a note, '
+      '${report.millisecondsPerQuestion.round()} ms a search',
+    );
+  }
+  final best = ranked.firstOrNull?.report;
+  if (best == null) {
+    out.write('No model ran.');
+  } else {
+    out.write(
+      best.hebrewGoodEnough
+          ? 'Best for Hebrew: ${ranked.first.title}, good enough to build on.'
+          : 'Best for Hebrew: ${ranked.first.title}, but still not good '
+                'enough.',
+    );
+  }
+  return out.toString();
 }

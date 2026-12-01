@@ -12,7 +12,12 @@ import 'support/search_vectors.dart';
 void main() {
   final model = labModels.firstWhere((m) => m.search);
 
-  Future<void> pumpPage(WidgetTester tester, FakeEngine engine) async {
+  Future<void> pumpPage(
+    WidgetTester tester,
+    FakeEngine engine, {
+    List<SearchTestModel>? models,
+    FakeEngine Function()? engines,
+  }) async {
     // A small phone, so anything that does not fit shows up as an overflow.
     tester.view.physicalSize = const Size(720, 1440);
     tester.view.devicePixelRatio = 2;
@@ -24,18 +29,16 @@ void main() {
           // buttons break layouts that a plain theme lets through.
           theme: ZtTheme.light(accent: assistAccent),
           home: SearchTestPage(
-            model: model,
-            modelPath: '/models/search.gguf',
-            createEngine: () => engine,
+            models: models ?? [SearchTestModel(model, '/models/search.gguf')],
+            createEngine: engines ?? () => engine,
           ),
         ),
       );
-      for (var i = 0; i < 50; i++) {
+      for (var i = 0; i < 150; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
         await tester.pump();
-        if (find.text('Loading the model...').evaluate().isEmpty &&
-            find.textContaining('Reading the notes').evaluate().isEmpty &&
-            find.textContaining('Searching').evaluate().isEmpty) {
+        if (find.text('Share report').evaluate().isNotEmpty ||
+            find.text('The test did not run').evaluate().isNotEmpty) {
           break;
         }
       }
@@ -106,6 +109,56 @@ void main() {
 
     expect(find.text('The test did not run'), findsOneWidget);
     expect(find.textContaining('bad file'), findsOneWidget);
+  });
+
+  testWidgets('compares several models, one at a time, best first', (
+    tester,
+  ) async {
+    final search = labModels.where((m) => m.search).toList();
+    final engines = <FakeEngine>[];
+    var loaded = 0;
+    // The first model misses five Hebrew notes, the second finds every
+    // note, the third cannot load. Each engine is freed before the next one
+    // is made.
+    final scripts = [
+      () => FakeEngine(
+        vector: searchVectors(
+          hebrewMisses: 5,
+          wording: search[0].searchWording!,
+        ),
+      ),
+      () =>
+          FakeEngine(vector: searchVectors(wording: search[1].searchWording!)),
+      () => FakeEngine(loadError: StateError('no memory')),
+    ];
+
+    await pumpPage(
+      tester,
+      FakeEngine(),
+      models: [
+        for (final (index, model) in search.take(3).indexed)
+          SearchTestModel(model, '/m/$index.gguf'),
+      ],
+      engines: () {
+        expect(engines.every((engine) => engine.disposed), isTrue);
+        final engine = scripts[loaded++]();
+        engines.add(engine);
+        return engine;
+      },
+    );
+
+    expect(find.text('Compare search models'), findsOneWidget);
+    expect(engines.length, 3);
+    expect(engines.every((engine) => engine.disposed), isTrue);
+    final report = tester
+        .widget<SelectableText>(find.byType(SelectableText))
+        .data!;
+    final ranking = report.split('\n').take(6).join('\n');
+    expect(ranking, contains('1. ${search[1].title}: Hebrew 10 / 10 of 10'));
+    expect(ranking, contains('2. ${search[0].title}: Hebrew 5 / '));
+    expect(ranking, contains('3. ${search[2].title}: did not run'));
+    expect(report, contains('${search[2].title}: the test did not run.'));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('leaving the page frees the model', (tester) async {

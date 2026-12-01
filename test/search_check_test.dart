@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zerotrust_assist/lab/model_catalog.dart';
 import 'package:zerotrust_assist/lab/search_check.dart';
 
 import 'fake_engine.dart';
@@ -116,6 +117,57 @@ void main() {
     expect(report.answers.single.rank, 4);
     expect(report.first(), 0);
     expect(report.firstThree(), 0);
+  });
+
+  test('each model is asked in its own words', () async {
+    final e5 = labModels
+        .firstWhere((m) => m.id == 'multilingual-e5-small-gguf')
+        .searchWording!;
+    final engine = FakeEngine(vector: searchVectors(wording: e5));
+    await runSearchCheck(engine.embed, wording: e5);
+    expect(engine.embedded.first, 'passage: ${searchNotes.first.text}');
+    expect(engine.embedded.last, 'query: ${searchQuestions.last.text}');
+  });
+
+  test('the comparison puts the best Hebrew first', () async {
+    Future<SearchReport> report(int hebrewMisses) => runSearchCheck(
+      FakeEngine(vector: searchVectors(hebrewMisses: hebrewMisses)).embed,
+    );
+    final runs = [
+      SearchRun(title: 'Weak', report: await report(5), loadMilliseconds: 10),
+      const SearchRun(title: 'Broken', error: 'bad file'),
+      SearchRun(title: 'Strong', report: await report(1), loadMilliseconds: 10),
+      SearchRun(title: 'Perfect', report: await report(0)),
+    ];
+    expect(rankSearchRuns(runs).map((run) => run.title), [
+      'Perfect',
+      'Strong',
+      'Weak',
+      'Broken',
+    ]);
+
+    final text = compareSearchRuns(runs);
+    final lines = text.split('\n');
+    expect(lines[0], 'Search models compared, best Hebrew first');
+    expect(lines[2], startsWith('1. Perfect: Hebrew 10 / 10 of 10, all 24'));
+    expect(lines[3], startsWith('2. Strong: Hebrew 9 / '));
+    expect(lines[4], startsWith('3. Weak: Hebrew 5 / '));
+    expect(lines[5], '4. Broken: did not run (bad file)');
+    expect(lines[6], 'Best for Hebrew: Perfect, good enough to build on.');
+  });
+
+  test('the comparison says when even the best is not good enough', () async {
+    final weak = await runSearchCheck(
+      FakeEngine(vector: searchVectors(hebrewMisses: 5)).embed,
+    );
+    expect(
+      compareSearchRuns([SearchRun(title: 'Weak', report: weak)]),
+      endsWith('Best for Hebrew: Weak, but still not good enough.'),
+    );
+    expect(
+      compareSearchRuns([const SearchRun(title: 'Broken', error: 'x')]),
+      endsWith('No model ran.'),
+    );
   });
 
   test('cosine tells alike from unrelated', () {
