@@ -114,8 +114,31 @@ class _LabHomePageState extends State<LabHomePage> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => SearchTestPage(
-          model: model,
-          modelPath: path,
+          models: [SearchTestModel(model, path)],
+          deviceInfo: widget.deviceInfo,
+          onActivity: widget.onActivity,
+        ),
+      ),
+    );
+    await _reload();
+  }
+
+  /// The search models that are downloaded and ready, in catalog order.
+  List<SearchTestModel> _readySearchModels() => [
+    for (final model in labModels)
+      if (model.search)
+        if (widget.models.stateOf(model) case ModelState(
+          stage: ModelStage.ready,
+          :final path?,
+        ))
+          SearchTestModel(model, path),
+  ];
+
+  Future<void> _compareSearchModels() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => SearchTestPage(
+          models: _readySearchModels(),
           deviceInfo: widget.deviceInfo,
           onActivity: widget.onActivity,
         ),
@@ -300,22 +323,28 @@ class _LabHomePageState extends State<LabHomePage> {
           const SizedBox(height: 8),
           ListenableBuilder(
             listenable: widget.models,
-            builder: (context, _) => Column(
-              children: [
-                for (final model in labModels)
-                  _ModelCard(
-                    model: model,
-                    state: widget.models.stateOf(model),
-                    onDownload: () => _confirmDownload(model),
-                    onCancel: () => widget.models.cancel(model),
-                    onDelete: () => _confirmDelete(model),
-                    onRun: (path) => _startRun(model, path),
-                    onChat: (path) => _openChat(model, path),
-                    onSearchTest: (path) => _openSearchTest(model, path),
-                    onCommandTest: (path) => _openCommandTest(model, path),
-                  ),
-              ],
-            ),
+            builder: (context, _) {
+              final comparable = _readySearchModels().length > 1;
+              return Column(
+                children: [
+                  for (final model in labModels)
+                    _ModelCard(
+                      model: model,
+                      state: widget.models.stateOf(model),
+                      onDownload: () => _confirmDownload(model),
+                      onCancel: () => widget.models.cancel(model),
+                      onDelete: () => _confirmDelete(model),
+                      onRun: (path) => _startRun(model, path),
+                      onChat: (path) => _openChat(model, path),
+                      onSearchTest: (path) => _openSearchTest(model, path),
+                      onCommandTest: (path) => _openCommandTest(model, path),
+                      onCompareSearch: model.search && comparable
+                          ? _compareSearchModels
+                          : null,
+                    ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 24),
           Row(
@@ -545,6 +574,7 @@ class _ModelCard extends StatelessWidget {
     required this.onChat,
     required this.onSearchTest,
     required this.onCommandTest,
+    this.onCompareSearch,
   });
 
   final LabModel model;
@@ -556,6 +586,10 @@ class _ModelCard extends StatelessWidget {
   final void Function(String path) onChat;
   final void Function(String path) onSearchTest;
   final void Function(String path) onCommandTest;
+
+  /// Set on a search model's card when more than one search model is
+  /// downloaded: tests them all, one after the other.
+  final VoidCallback? onCompareSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -638,8 +672,14 @@ class _ModelCard extends StatelessWidget {
                       onPressed: path == null ? null : () => onSearchTest(path),
                       icon: const Icon(Icons.manage_search),
                       label: const Text('Search test'),
-                    )
-                  else ...[
+                    ),
+                  if (model.search && onCompareSearch != null)
+                    OutlinedButton.icon(
+                      onPressed: onCompareSearch,
+                      icon: const Icon(Icons.compare_arrows),
+                      label: const Text('Compare all'),
+                    ),
+                  if (!model.search) ...[
                     FilledButton.icon(
                       onPressed: path == null ? null : () => onRun(path),
                       icon: const Icon(Icons.speed),

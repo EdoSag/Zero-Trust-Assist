@@ -62,6 +62,10 @@ It can:
   differently from the notes (some in the other language), and reports how
   often the right note came out on top, how long a note takes to read and
   how long a search takes.
+  With two or more search models downloaded, **Compare all** runs the same
+  test with each, one after the other (only one is in memory at a time),
+  and starts the report with a ranking, best Hebrew first. Each model is
+  asked in the words it was trained with (its model card's prefixes).
 
 | Model | Engine | Size | Why it is in the test |
 |---|---|---|---|
@@ -69,7 +73,10 @@ It can:
 | Gemma 4 E4B | LiteRT-LM | 3.7 GB | Larger option for phones with 12 GB or more |
 | DictaLM 3.0 1.7B | llama.cpp | 1.1 GB | Hebrew-tuned backup |
 | Gemma 4 E2B (GGUF) | llama.cpp | 3.1 GB | Same model on the other engine, to compare engines |
-| EmbeddingGemma 300M | llama.cpp | 0.3 GB | The planned search model (finds texts by meaning, cannot chat) |
+| EmbeddingGemma 300M | llama.cpp | 0.3 GB | Search model; Hebrew on top only 5 of 10 on the Pixel (2026-12-01) |
+| Qwen3 Embedding 0.6B | llama.cpp | 0.6 GB | Search model candidate (Apache 2.0) |
+| BGE-M3 | llama.cpp | 0.6 GB | Search model candidate (MIT) |
+| Multilingual E5 small | llama.cpp | 0.1 GB | Smallest search model candidate (MIT) |
 
 #### Running the test
 

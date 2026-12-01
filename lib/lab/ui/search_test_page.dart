@@ -11,25 +11,34 @@ import '../lab_result.dart';
 import '../model_catalog.dart';
 import '../search_check.dart';
 
-/// Runs the search test with one search model and shows how it did: how
-/// often the right note was found, in Hebrew and in English, and how long
-/// the phone needed. Nothing is saved; the report can be copied or shared.
+/// A downloaded search model to test.
+class SearchTestModel {
+  const SearchTestModel(this.model, this.path);
+
+  final LabModel model;
+  final String path;
+}
+
+/// Runs the search test with one or more search models, one after the
+/// other, and shows how each did: how often the right note was found, in
+/// Hebrew and in English, and how long the phone needed. With more than one
+/// model the report starts with a ranking. Nothing is saved; the report can
+/// be copied or shared.
 class SearchTestPage extends StatefulWidget {
   const SearchTestPage({
     super.key,
-    required this.model,
-    required this.modelPath,
+    required this.models,
     this.deviceInfo = const DeviceInfo(),
     this.createEngine = LlamadartEngine.new,
     this.onActivity,
     this.activityEvery = const Duration(seconds: 10),
   });
 
-  final LabModel model;
-  final String modelPath;
+  /// Tested in this order. Each must be a search model.
+  final List<SearchTestModel> models;
   final DeviceInfo deviceInfo;
 
-  /// Tests pass a fake engine here.
+  /// A new engine for each model. Tests pass a fake engine here.
   final AssistEngine Function() createEngine;
 
   /// Called every few seconds while the test runs, so the app's lock timer
@@ -44,15 +53,18 @@ class SearchTestPage extends StatefulWidget {
 }
 
 class _SearchTestPageState extends State<SearchTestPage> {
-  late final AssistEngine _engine = widget.createEngine();
+  AssistEngine? _engine;
   Timer? _activity;
 
+  int _model = 0;
   bool _loaded = false;
   int _done = 0;
   int _total = 0;
   String? _report;
   String? _error;
   bool _closed = false;
+
+  bool get _many => widget.models.length > 1;
 
   @override
   void initState() {
@@ -66,16 +78,75 @@ class _SearchTestPageState extends State<SearchTestPage> {
 
   Future<void> _run() async {
     await widget.deviceInfo.keepAwake(true);
-    String? report;
-    String? error;
+    final runs = <SearchRun>[];
+    final sections = <String>[];
+    for (final (index, test) in widget.models.indexed) {
+      if (_closed) break;
+      setState(() {
+        _model = index;
+        _loaded = false;
+        _done = 0;
+        _total = 0;
+      });
+      final run = await _runOne(test);
+      if (run == null) break;
+      runs.add(run);
+      final report = run.report;
+      final memory = run.memoryBytes;
+      sections.add(
+        report != null
+            ? [
+                report.describe(
+                  model: run.title,
+                  loadMilliseconds: run.loadMilliseconds,
+                ),
+                if (memory != null)
+                  'App memory with the model loaded: '
+                      '${formatGigabytes(memory)}',
+              ].join('\n')
+            : '${run.title}: the test did not run.\n${run.error}',
+      );
+    }
+    _activity?.cancel();
+    await widget.deviceInfo.keepAwake(false);
+    if (_closed || !mounted) return;
+
+    if (runs.every((run) => run.report == null)) {
+      setState(() => _error = runs.map((run) => run.error).join('\n\n'));
+      return;
+    }
+    final device = await widget.deviceInfo.snapshot();
+    final lines = [
+      if (_many) ...[compareSearchRuns(runs), ''],
+      sections.join('\n\n'),
+      if (device != null) ...[
+        '',
+        'Phone: ${device.phoneName}, heat '
+            '${thermalLabel(device.thermalStatus)}',
+      ],
+    ];
+    if (!mounted) return;
+    setState(() => _report = lines.join('\n'));
+  }
+
+  /// Loads one model, runs the check and frees the model again, so only one
+  /// model is in memory at a time. Null when the page was closed.
+  Future<SearchRun?> _runOne(SearchTestModel test) async {
+    final wording = test.model.searchWording ?? embeddingGemmaWording;
+    final engine = widget.createEngine();
+    _engine = engine;
     try {
       final load = Stopwatch()..start();
-      // The search model reads at most about 2,000 tokens of a text.
-      await _engine.load(widget.modelPath, contextSize: 2048);
+      await engine.load(test.path, contextSize: wording.contextSize);
       load.stop();
       if (mounted) setState(() => _loaded = true);
-      final result = await runSearchCheck(
-        _embed,
+      final report = await runSearchCheck(
+        (texts) {
+          // Leaving the page ends the test at the next text.
+          if (_closed) throw const _Closed();
+          return engine.embed(texts);
+        },
+        wording: wording,
         onProgress: (done, total) {
           if (!mounted) return;
           setState(() {
@@ -84,37 +155,23 @@ class _SearchTestPageState extends State<SearchTestPage> {
           });
         },
       );
+      // Measured now, while the model is still loaded: the phone reports
+      // the memory in use, not the most that was used.
       final device = await widget.deviceInfo.snapshot();
-      final lines = [
-        result.describe(
-          model: widget.model.title,
-          loadMilliseconds: load.elapsedMilliseconds,
-        ),
-        if (device != null) ...[
-          '',
-          'Phone: ${device.phoneName}, heat ${thermalLabel(device.thermalStatus)}, '
-              'app memory ${formatGigabytes(device.appMemoryBytes)}',
-        ],
-      ];
-      report = lines.join('\n');
+      return SearchRun(
+        title: test.model.title,
+        report: report,
+        loadMilliseconds: load.elapsedMilliseconds,
+        memoryBytes: device?.appMemoryBytes,
+      );
     } on _Closed {
-      // The page was left in the middle: nothing to show.
+      return null;
     } on Object catch (failure) {
-      error = failure.toString();
+      return SearchRun(title: test.model.title, error: failure.toString());
+    } finally {
+      _engine = null;
+      await engine.dispose();
     }
-    _activity?.cancel();
-    await widget.deviceInfo.keepAwake(false);
-    if (!mounted) return;
-    setState(() {
-      _report = report;
-      _error = error;
-    });
-  }
-
-  Future<List<List<double>>> _embed(List<String> texts) {
-    // Leaving the page ends the test at the next text.
-    if (_closed) throw const _Closed();
-    return _engine.embed(texts);
   }
 
   @override
@@ -122,7 +179,8 @@ class _SearchTestPageState extends State<SearchTestPage> {
     _closed = true;
     _activity?.cancel();
     unawaited(widget.deviceInfo.keepAwake(false));
-    unawaited(_engine.dispose());
+    final engine = _engine;
+    if (engine != null) unawaited(engine.dispose());
     super.dispose();
   }
 
@@ -131,7 +189,9 @@ class _SearchTestPageState extends State<SearchTestPage> {
     final report = _report;
     final error = _error;
     return Scaffold(
-      appBar: AppBar(title: const Text('Search test')),
+      appBar: AppBar(
+        title: Text(_many ? 'Compare search models' : 'Search test'),
+      ),
       body: SafeArea(
         child: report != null
             ? _buildDone(context, report)
@@ -144,11 +204,20 @@ class _SearchTestPageState extends State<SearchTestPage> {
 
   Widget _buildRunning(BuildContext context) {
     final theme = Theme.of(context);
+    final model = widget.models[_model].model;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_many) ...[
+            Text(
+              'Model ${_model + 1} of ${widget.models.length}: '
+              '${model.title}',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 8),
+          ],
           Text(
             !_loaded
                 ? 'Loading the model...'
@@ -166,8 +235,8 @@ class _SearchTestPageState extends State<SearchTestPage> {
           Text(
             '${searchNotes.length} sample notes in Hebrew and English are '
             'read, then ${searchQuestions.length} searches are made in other '
-            'words than the notes use. It takes under a minute. Keep this '
-            'screen open.',
+            'words than the notes use. It takes under a minute a model. Keep '
+            'this screen open.',
             style: theme.textTheme.bodySmall,
           ),
         ],
