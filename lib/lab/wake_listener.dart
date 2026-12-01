@@ -118,6 +118,17 @@ class WakeListener {
   Future<void> start({required double threshold}) =>
       _channel.invokeMethod<void>('start', {'threshold': threshold});
 
+  /// The last step the listener reached ("loading the models",
+  /// "listening", "error: ..."): kept on the phone so a listener that died
+  /// without a word can still say where.
+  Future<String?> lastStage() async {
+    try {
+      return await _channel.invokeMethod<String>('lastStage');
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   Future<void> stop() => _channel.invokeMethod<void>('stop');
 
   Stream<WakeEvent> events() => _events.receiveBroadcastStream().map((event) {

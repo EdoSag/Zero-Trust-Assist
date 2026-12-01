@@ -66,6 +66,8 @@ android {
                 signingConfigs.getByName("release")
             else
                 signingConfigs.getByName("debug")
+            // Keeps what native code looks up by name (see the file).
+            proguardFiles("proguard-rules.pro")
         }
     }
 }

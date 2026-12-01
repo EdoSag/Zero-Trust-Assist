@@ -18,10 +18,15 @@ class ListenerTestPage extends StatefulWidget {
     super.key,
     this.listener = const WakeListener(),
     this.deviceInfo = const DeviceInfo(),
+    this.startTimeout = const Duration(seconds: 8),
   });
 
   final WakeListener listener;
   final DeviceInfo deviceInfo;
+
+  /// How long the listener has to say it is listening before the page says
+  /// it did not start.
+  final Duration startTimeout;
 
   @override
   State<ListenerTestPage> createState() => _ListenerTestPageState();
@@ -38,6 +43,7 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
   String? _problem;
   WakeTestResult? _result;
   StreamSubscription<WakeEvent>? _events;
+  Timer? _startCheck;
   String? _phone;
   DateTime? _lastWake;
 
@@ -59,6 +65,7 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
 
   @override
   void dispose() {
+    _startCheck?.cancel();
     unawaited(_events?.cancel());
     super.dispose();
   }
@@ -105,18 +112,43 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
       _lastWake = null;
       _heard = 0;
     });
-    final allowed = await widget.listener.permissions();
-    if (!mounted) return;
-    if (!allowed.microphone) {
+    try {
+      final allowed = await widget.listener.permissions();
+      if (!mounted) return;
+      if (!allowed.microphone) {
+        setState(() {
+          _starting = false;
+          _problem = _problemText('no_microphone');
+        });
+        return;
+      }
+      await widget.listener.start(threshold: _threshold);
+    } on PlatformException catch (error) {
+      if (!mounted) return;
       setState(() {
         _starting = false;
-        _problem = _problemText('no_microphone');
+        _problem =
+            'The listener could not start: ${error.message ?? error.code}';
       });
       return;
     }
-    await widget.listener.start(threshold: _threshold);
     if (!mounted) return;
     setState(() => _starting = false);
+    // The listener runs in a process of its own; if that process dies it
+    // says nothing, so silence counts as a failure too.
+    _startCheck?.cancel();
+    _startCheck = Timer(widget.startTimeout, _checkStarted);
+  }
+
+  Future<void> _checkStarted() async {
+    if (!mounted || _listening || _result != null || _problem != null) return;
+    final stage = await widget.listener.lastStage();
+    if (!mounted || _listening || _result != null || _problem != null) return;
+    setState(
+      () => _problem =
+          'The listener did not start. Last step it reached: '
+          '${stage ?? 'unknown'}. Please send this line with your report.',
+    );
   }
 
   Future<void> _stop() async {

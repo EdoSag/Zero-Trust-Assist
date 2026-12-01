@@ -1,7 +1,7 @@
 name: zerotrust_assist
 description: "Zero-Trust Assist: a private AI assistant that runs on your phone."
 publish_to: none
-version: 0.3.1+5
+version: 0.3.2+6
 
 environment:
   sdk: ^3.10.7
