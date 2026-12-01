@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Used to download a model file, and to sign in and sync the
          encrypted chats with the shared Zero-Trust account. What is typed
          to the model and what it answers is never sent anywhere except as
@@ -70,6 +71,14 @@
             android:exported="false"
             android:foregroundServiceType="microphone"
             android:process=":listen"/>
+        <!-- ONNX Runtime (the "Hey ZT" listener) ships a start-up hook that
+             loads it in every process of the app and sends usage telemetry
+             to Microsoft. A Zero-Trust app sends nothing to anyone: removed,
+             and HeyZtDetector also turns its telemetry off. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove"/>
         <!-- Lets the engine reach the phone maker's OpenCL driver for GPU
              runs where there is one. Optional: without it the CPU is used. -->
         <uses-native-library android:name="libOpenCL.so" android:required="false"/>

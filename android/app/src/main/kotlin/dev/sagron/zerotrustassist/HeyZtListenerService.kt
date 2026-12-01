@@ -49,7 +49,18 @@ class HeyZtListenerService : Service() {
             return START_NOT_STICKY
         }
         val threshold = intent?.getFloatExtra(EXTRA_THRESHOLD, DEFAULT_THRESHOLD) ?: DEFAULT_THRESHOLD
-        startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        stage(this, "starting")
+        val shown = runCatching {
+            startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        }
+        shown.exceptionOrNull()?.let { problem ->
+            // Android refused to let it listen: say why instead of dying.
+            val text = "${problem.javaClass.simpleName}: ${problem.message}"
+            stage(this, "error: $text")
+            send(Intent(BROADCAST_STATUS).putExtra(EXTRA_LISTENING, false).putExtra(EXTRA_PROBLEM, text))
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (!listening) startListening(threshold)
         // Not restarted by Android after being killed: a test that stopped
         // should look stopped, not quietly come back.
@@ -73,6 +84,7 @@ class HeyZtListenerService : Service() {
             Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
             val problem = runCatching { listen(threshold) }.exceptionOrNull()
             listening = false
+            stage(this, problem?.let { "error: ${it.javaClass.simpleName}: ${it.message}" } ?: "stopped")
             send(
                 Intent(BROADCAST_STATUS)
                     .putExtra(EXTRA_LISTENING, false)
@@ -90,6 +102,7 @@ class HeyZtListenerService : Service() {
 
     @SuppressLint("MissingPermission")
     private fun listen(threshold: Float) {
+        stage(this, "loading the models")
         val detector = HeyZtDetector(
             asset("wakeword/melspectrogram.onnx"),
             asset("wakeword/embedding_model.onnx"),
@@ -122,7 +135,9 @@ class HeyZtListenerService : Service() {
         // nothing about what listening costs.
         var charged = battery.isCharging
         try {
+            stage(this, "opening the microphone")
             recorder.startRecording()
+            stage(this, "listening")
             while (listening) {
                 var read = 0
                 while (read < chunk.size && listening) {
@@ -214,6 +229,23 @@ class HeyZtListenerService : Service() {
     }
 
     companion object {
+        /**
+         * Where the listener got to, kept in a file both processes can read:
+         * if its process dies (native code can take it down without a word),
+         * the phone test can still say at which step.
+         */
+        fun stage(context: Context, text: String) {
+            runCatching {
+                val file = context.filesDir.resolve("wakeword/listener_stage.txt")
+                file.parentFile?.mkdirs()
+                file.writeText(text)
+            }
+        }
+
+        fun lastStage(context: Context): String? = runCatching {
+            context.filesDir.resolve("wakeword/listener_stage.txt").takeIf { it.isFile }?.readText()
+        }.getOrNull()
+
         const val ACTION_STOP = "dev.sagron.zerotrustassist.STOP_LISTENING"
         const val BROADCAST_STATUS = "dev.sagron.zerotrustassist.HEY_ZT_STATUS"
         const val BROADCAST_WAKE = "dev.sagron.zerotrustassist.HEY_ZT_WAKE"

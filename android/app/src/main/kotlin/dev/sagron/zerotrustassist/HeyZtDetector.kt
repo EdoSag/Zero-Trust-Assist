@@ -30,7 +30,11 @@ class HeyZtDetector(
     embeddingModel: ByteArray,
     wakeModel: ByteArray,
 ) : Closeable {
-    private val env = OrtEnvironment.getEnvironment()
+    private val env = OrtEnvironment.getEnvironment().apply {
+        // Nothing leaves the phone: ONNX Runtime's own usage telemetry off
+        // (its start-up hook is removed in the manifest too).
+        runCatching { setTelemetry(false) }
+    }
 
     // One thread each: the models are tiny, and a listener that takes every
     // core would cost battery all day.
