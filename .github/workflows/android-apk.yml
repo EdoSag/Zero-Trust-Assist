@@ -163,6 +163,24 @@ jobs:
               exit 1
             fi
           done
+          # ONNX Runtime's native code (the "Hey ZT" listener) finds these
+          # classes by name. If shrinking renamed them, the listener dies the
+          # moment it starts (0.3.1), so their absence fails the build too.
+          unzip -o -q "$APK" 'classes*.dex' -d dex-check
+          for class in OnnxTensor TensorInfo OrtException OrtSession; do
+            if ! grep -aq "Lai/onnxruntime/$class;" dex-check/classes*.dex; then
+              echo "::error::ai.onnxruntime.$class was renamed or removed from the APK."
+              exit 1
+            fi
+          done
+          # ONNX Runtime's telemetry hook must stay out of the app. (The
+          # manifest is binary UTF-16: drop the zero bytes to search it.)
+          unzip -p "$APK" AndroidManifest.xml | tr -d '\000' > dex-check/manifest.txt
+          if grep -aq "TelemetryInitializer" dex-check/manifest.txt; then
+            echo "::error::ONNX Runtime's telemetry provider is in the APK manifest."
+            exit 1
+          fi
+          rm -rf dex-check
           {
             echo "VERSION=$VERSION"
             echo "BUILD=$BUILD"
