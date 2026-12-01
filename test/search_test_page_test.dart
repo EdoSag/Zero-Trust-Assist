@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_assist/app/assist_config.dart';
+import 'package:zerotrust_assist/lab/device_info.dart';
 import 'package:zerotrust_assist/lab/model_catalog.dart';
 import 'package:zerotrust_assist/lab/ui/search_test_page.dart';
 
 import 'fake_engine.dart';
+import 'support/app.dart';
 import 'support/search_vectors.dart';
 
 void main() {
@@ -17,6 +19,7 @@ void main() {
     FakeEngine engine, {
     List<SearchTestModel>? models,
     FakeEngine Function()? engines,
+    DeviceInfo? deviceInfo,
   }) async {
     // A small phone, so anything that does not fit shows up as an overflow.
     tester.view.physicalSize = const Size(720, 1440);
@@ -31,6 +34,7 @@ void main() {
           home: SearchTestPage(
             models: models ?? [SearchTestModel(model, '/models/search.gguf')],
             createEngine: engines ?? () => engine,
+            deviceInfo: deviceInfo ?? const DeviceInfo(),
           ),
         ),
       );
@@ -161,10 +165,77 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('memory is measured while each model is still loaded', (
+    tester,
+  ) async {
+    final search = labModels.where((m) => m.search).toList();
+    final engines = <FakeEngine>[];
+    final phone = _MeasuringPhone(engines);
+    await pumpPage(
+      tester,
+      FakeEngine(),
+      models: [
+        SearchTestModel(search[0], '/m/0.gguf'),
+        SearchTestModel(search[1], '/m/1.gguf'),
+      ],
+      engines: () {
+        final engine = FakeEngine(
+          vector: searchVectors(wording: search[engines.length].searchWording!),
+        );
+        engines.add(engine);
+        return engine;
+      },
+      deviceInfo: phone,
+    );
+
+    // One reading per model, each taken while that model was loaded.
+    expect(phone.loadedAtReading, [true, true]);
+    final report = tester
+        .widget<SelectableText>(find.byType(SelectableText))
+        .data!;
+    expect(report, contains('app memory 0.8 GB'));
+    expect(report, contains('App memory with the model loaded: 0.8 GB'));
+    // The phone line at the end has no memory of its own: no model is
+    // loaded any more by then.
+    expect(report, endsWith('Phone: Google Pixel 10 Pro, heat none'));
+  });
+
   testWidgets('leaving the page frees the model', (tester) async {
     final engine = FakeEngine(vector: searchVectors());
     await pumpPage(tester, engine);
     await tester.pumpWidget(const SizedBox());
     expect(engine.disposed, isTrue);
   });
+}
+
+/// A phone whose app memory is 0.8 GB while a model is loaded and 0.2 GB
+/// otherwise, and which remembers whether one was loaded at each reading.
+class _MeasuringPhone extends FakeDeviceInfo {
+  _MeasuringPhone(this.engines);
+
+  final List<FakeEngine> engines;
+  final List<bool> loadedAtReading = [];
+
+  @override
+  Future<DeviceSnapshot?> snapshot() async {
+    final loaded = engines.isNotEmpty && !engines.last.disposed;
+    // The last reading, for the phone line, comes after every model is
+    // freed and is not counted.
+    if (loaded) loadedAtReading.add(true);
+    final base = (await super.snapshot())!;
+    return DeviceSnapshot(
+      manufacturer: base.manufacturer,
+      model: base.model,
+      soc: base.soc,
+      sdk: base.sdk,
+      totalRamBytes: base.totalRamBytes,
+      availableRamBytes: base.availableRamBytes,
+      lowMemory: base.lowMemory,
+      appMemoryBytes: loaded ? 800000000 : 200000000,
+      freeStorageBytes: base.freeStorageBytes,
+      thermalStatus: base.thermalStatus,
+      batteryPercent: base.batteryPercent,
+      charging: base.charging,
+    );
+  }
 }

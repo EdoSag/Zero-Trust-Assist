@@ -92,12 +92,18 @@ class _SearchTestPageState extends State<SearchTestPage> {
       if (run == null) break;
       runs.add(run);
       final report = run.report;
+      final memory = run.memoryBytes;
       sections.add(
         report != null
-            ? report.describe(
-                model: run.title,
-                loadMilliseconds: run.loadMilliseconds,
-              )
+            ? [
+                report.describe(
+                  model: run.title,
+                  loadMilliseconds: run.loadMilliseconds,
+                ),
+                if (memory != null)
+                  'App memory with the model loaded: '
+                      '${formatGigabytes(memory)}',
+              ].join('\n')
             : '${run.title}: the test did not run.\n${run.error}',
       );
     }
@@ -116,8 +122,7 @@ class _SearchTestPageState extends State<SearchTestPage> {
       if (device != null) ...[
         '',
         'Phone: ${device.phoneName}, heat '
-            '${thermalLabel(device.thermalStatus)}, app memory '
-            '${formatGigabytes(device.appMemoryBytes)}',
+            '${thermalLabel(device.thermalStatus)}',
       ],
     ];
     if (!mounted) return;
@@ -150,10 +155,14 @@ class _SearchTestPageState extends State<SearchTestPage> {
           });
         },
       );
+      // Measured now, while the model is still loaded: the phone reports
+      // the memory in use, not the most that was used.
+      final device = await widget.deviceInfo.snapshot();
       return SearchRun(
         title: test.model.title,
         report: report,
         loadMilliseconds: load.elapsedMilliseconds,
+        memoryBytes: device?.appMemoryBytes,
       );
     } on _Closed {
       return null;

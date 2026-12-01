@@ -451,12 +451,16 @@ class SearchRun {
     required this.title,
     this.report,
     this.loadMilliseconds,
+    this.memoryBytes,
     this.error,
   });
 
   final String title;
   final SearchReport? report;
   final int? loadMilliseconds;
+
+  /// The app's memory while this model was loaded, when the phone said.
+  final int? memoryBytes;
   final String? error;
 }
 
@@ -509,7 +513,8 @@ String compareSearchRuns(List<SearchRun> runs) {
     out.writeln(
       '${index + 1}. ${run.title}: Hebrew ${score(SearchGroup.hebrew)}, '
       'all ${score()}, ${report.millisecondsPerNote.round()} ms a note, '
-      '${report.millisecondsPerQuestion.round()} ms a search',
+      '${report.millisecondsPerQuestion.round()} ms a search'
+      '${run.memoryBytes == null ? '' : ', app memory ${_gigabytes(run.memoryBytes!)}'}',
     );
   }
   final best = ranked.firstOrNull?.report;
@@ -525,3 +530,5 @@ String compareSearchRuns(List<SearchRun> runs) {
   }
   return out.toString();
 }
+
+String _gigabytes(int bytes) => '${(bytes / 1000000000).toStringAsFixed(1)} GB';
