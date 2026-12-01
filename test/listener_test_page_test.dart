@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_assist/app/assist_config.dart';
@@ -30,6 +31,11 @@ class FakeWakeListener implements WakeListener {
   @override
   Future<void> stop() async => stops++;
 
+  String? stage;
+
+  @override
+  Future<String?> lastStage() async => stage;
+
   @override
   Stream<WakeEvent> events() => events$.stream;
 
@@ -53,6 +59,12 @@ class FakeWakeListener implements WakeListener {
       ),
     ),
   );
+}
+
+class _RefusingListener extends FakeWakeListener {
+  @override
+  Future<void> start({required double threshold}) async =>
+      throw PlatformException(code: 'start', message: 'SecurityException: no');
 }
 
 Future<void> show(WidgetTester tester, FakeWakeListener listener) async {
@@ -154,6 +166,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(listener.startedWith, isNull);
     expect(find.byKey(const Key('listener-problem')), findsOneWidget);
+  });
+
+  testWidgets('says where it stopped when the listener never answers', (
+    tester,
+  ) async {
+    final listener = FakeWakeListener()..stage = 'loading the models';
+    await show(tester, listener);
+    await tester.tap(find.byKey(const Key('listener-start')));
+    await tester.pumpAndSettle();
+    expect(listener.startedWith, 0.5);
+    expect(find.byKey(const Key('listener-problem')), findsNothing);
+
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Last step it reached: loading the models'),
+      findsOneWidget,
+    );
+    // Still possible to try again.
+    expect(find.byKey(const Key('listener-start')), findsOneWidget);
+  });
+
+  testWidgets('shows why Android refused to start it', (tester) async {
+    final listener = _RefusingListener();
+    await show(tester, listener);
+    await tester.tap(find.byKey(const Key('listener-start')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('could not start: SecurityException: no'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('listener-start')), findsOneWidget);
   });
 
   testWidgets('cannot start without a model', (tester) async {

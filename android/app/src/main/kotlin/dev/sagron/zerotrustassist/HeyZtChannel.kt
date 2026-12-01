@@ -32,12 +32,18 @@ class HeyZtChannel(private val activity: Activity, engine: FlutterEngine) {
                     "permissions" -> askPermissions(result)
                     "start" -> {
                         val threshold = (call.argument<Double>("threshold") ?: 0.5).toFloat()
-                        activity.startForegroundService(
-                            Intent(activity, HeyZtListenerService::class.java)
-                                .putExtra(HeyZtListenerService.EXTRA_THRESHOLD, threshold),
+                        HeyZtListenerService.stage(activity, "asked to start")
+                        runCatching {
+                            activity.startForegroundService(
+                                Intent(activity, HeyZtListenerService::class.java)
+                                    .putExtra(HeyZtListenerService.EXTRA_THRESHOLD, threshold),
+                            )
+                        }.fold(
+                            onSuccess = { result.success(null) },
+                            onFailure = { result.error("start", "${it.javaClass.simpleName}: ${it.message}", null) },
                         )
-                        result.success(null)
                     }
+                    "lastStage" -> result.success(HeyZtListenerService.lastStage(activity))
                     "stop" -> {
                         activity.startService(
                             Intent(activity, HeyZtListenerService::class.java)
