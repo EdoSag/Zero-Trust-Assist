@@ -1,7 +1,7 @@
 name: zerotrust_assist
 description: "Zero-Trust Assist: a private AI assistant that runs on your phone."
 publish_to: none
-version: 0.3.3+7
+version: 0.3.4+8
 
 environment:
   sdk: ^3.10.7
@@ -25,7 +25,7 @@ dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zero_trust_core
-      ref: v1.0.1
+      ref: c1aafc081be6947a727c91726ad5e03f25193e30  # v1.3.0
   # The way other Zero-Trust apps ask ZT Assist. Used here by the link test
   # under Settings, Phone test, which asks like another app would. Pinned to
   # a commit until a core release holds the package; then the same tag as
@@ -34,7 +34,7 @@ dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_assist
-      ref: aaca1ba357a1e36df278207fb5886137cc8f2d5a
+      ref: c1aafc081be6947a727c91726ad5e03f25193e30  # v1.3.0
   # How ZT Assist hands an action ("add a task") to the app that owns the
   # data, and the shared list of actions. Pinned to a commit until a core
   # release holds the package; then the same tag as zero_trust_core.
@@ -42,7 +42,7 @@ dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_actions
-      ref: 53028891e974166bb95584c7036d4e31fadad659
+      ref: c1aafc081be6947a727c91726ad5e03f25193e30  # v1.3.0
   flutter_riverpod: ^3.5.0
   supabase_flutter: ^2.9.0
   # Reset links from account emails (IncomingLinks).
