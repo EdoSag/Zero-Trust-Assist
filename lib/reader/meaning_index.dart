@@ -178,9 +178,38 @@ class MeaningIndex {
     }
   }
 
-  Future<AssistEngine> _load(LabModel model) async {
+  /// The load under way, shared by every search that arrives meanwhile:
+  /// typing on while the model loads must not load it once per letter.
+  Future<AssistEngine>? _loading;
+  String? _loadingId;
+
+  Future<AssistEngine> _load(LabModel model) {
     _idle?.cancel();
-    if (_engine != null && _loadedId == model.id) return _engine!;
+    final engine = _engine;
+    if (engine != null && _loadedId == model.id) return Future.value(engine);
+    final running = _loading;
+    if (running != null && _loadingId == model.id) return running;
+    late final Future<AssistEngine> load;
+    load = _loadFresh(model, after: running).whenComplete(() {
+      if (identical(_loading, load)) {
+        _loading = null;
+        _loadingId = null;
+      }
+    });
+    _loadingId = model.id;
+    return _loading = load;
+  }
+
+  Future<AssistEngine> _loadFresh(
+    LabModel model, {
+    Future<AssistEngine>? after,
+  }) async {
+    // Another model was on its way in: it is let finish, then replaced.
+    try {
+      await after;
+    } on Object {
+      // Its own caller hears about it.
+    }
     await unload();
     // Two models in memory at once is more than most phones have.
     await ref.read(assistantProvider).unload();
