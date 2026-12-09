@@ -2,5 +2,9 @@ include: package:flutter_lints/flutter.yaml
 
 analyzer:
   exclude:
+    # Packages of their own, analyzed and tested by the "ZT Assist Home"
+    # job with their own dependencies.
+    - home/**
+    - packages/**
     - build/**
     - android/**

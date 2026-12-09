@@ -768,6 +768,222 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'The phone\'s speech engine has no Hebrew voice, so Hebrew answers stay on screen.'**
   String get settingsSpeakNoHebrew;
+
+  /// No description provided for @settingsHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home model'**
+  String get settingsHome;
+
+  /// No description provided for @settingsHomeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Bigger models, running on your own computer.'**
+  String get settingsHomeHint;
+
+  /// No description provided for @settingsHomeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On: {model}'**
+  String settingsHomeOn(String model);
+
+  /// No description provided for @settingsHomePaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired, switched off'**
+  String get settingsHomePaired;
+
+  /// No description provided for @homeIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A computer can run much bigger models than a phone. ZT Assist talks to yours directly over an encrypted link. Nothing goes through any server, and only this phone can use it.'**
+  String get homeIntro;
+
+  /// No description provided for @homeStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'1. On the computer, install Ollama and get a model.'**
+  String get homeStep1;
+
+  /// No description provided for @homeStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Run ZT Assist Home there. It shows a code.'**
+  String get homeStep2;
+
+  /// No description provided for @homeStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Scan the code here.'**
+  String get homeStep3;
+
+  /// No description provided for @homeGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup guide'**
+  String get homeGuide;
+
+  /// No description provided for @homeScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code'**
+  String get homeScan;
+
+  /// No description provided for @homePaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the code'**
+  String get homePaste;
+
+  /// No description provided for @homePasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The line that starts with ztah1.'**
+  String get homePasteHint;
+
+  /// No description provided for @homePair.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair'**
+  String get homePair;
+
+  /// No description provided for @homeBadCode.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a ZT Assist Home code.'**
+  String get homeBadCode;
+
+  /// No description provided for @homeScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the code in the ZT Assist Home window.'**
+  String get homeScanHint;
+
+  /// No description provided for @homeCameraRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the camera, paste the code instead.'**
+  String get homeCameraRefused;
+
+  /// No description provided for @homeChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get homeChecking;
+
+  /// No description provided for @homeReachable.
+  ///
+  /// In en, this message translates to:
+  /// **'{runner}, {count} models'**
+  String homeReachable(String runner, int count);
+
+  /// No description provided for @homeUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reachable right now. Until it is, the phone\'s own model answers.'**
+  String get homeUnreachable;
+
+  /// No description provided for @homeRunnerDown.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer answers, but its model runner (Ollama) is not running.'**
+  String get homeRunnerDown;
+
+  /// No description provided for @homeRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer did not accept this phone. Check that its clock is right, or pair again.'**
+  String get homeRefused;
+
+  /// No description provided for @homeRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get homeRefresh;
+
+  /// No description provided for @homeUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer with the home model'**
+  String get homeUse;
+
+  /// No description provided for @homeUseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When the computer is not reachable, the phone\'s own model answers and the answer says so.'**
+  String get homeUseHint;
+
+  /// No description provided for @homeModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Model on the computer'**
+  String get homeModels;
+
+  /// No description provided for @homeNoModels.
+  ///
+  /// In en, this message translates to:
+  /// **'No models on the computer yet. In a terminal there, run: ollama pull gemma4:e4b'**
+  String get homeNoModels;
+
+  /// No description provided for @homeTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it'**
+  String get homeTry;
+
+  /// No description provided for @homeTrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking the computer…'**
+  String get homeTrying;
+
+  /// No description provided for @homeTryResult.
+  ///
+  /// In en, this message translates to:
+  /// **'First word after {seconds} s, then about {speed} words a second.'**
+  String homeTryResult(String seconds, String speed);
+
+  /// No description provided for @homeTryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer did not answer.'**
+  String get homeTryFailed;
+
+  /// No description provided for @homeWhatGoes.
+  ///
+  /// In en, this message translates to:
+  /// **'With the home model on, your chat messages go to your computer, sealed, and nowhere else. Searching your apps and requests from other apps stay on the phone.'**
+  String get homeWhatGoes;
+
+  /// No description provided for @homeUnpair.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpair this computer'**
+  String get homeUnpair;
+
+  /// No description provided for @chatAskingHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking your computer. A big model takes a while before its first word.'**
+  String get chatAskingHome;
+
+  /// No description provided for @answerFromHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home · {model}'**
+  String answerFromHome(String model);
+
+  /// No description provided for @answerFromPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get answerFromPhone;
+
+  /// No description provided for @problemHomeUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your computer does not answer, and no model is on the phone to answer in its place.'**
+  String get problemHomeUnreachable;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

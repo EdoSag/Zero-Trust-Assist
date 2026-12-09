@@ -133,13 +133,18 @@ class Speaker extends ValueNotifier<String?> {
     final text = spokenText(answer);
     if (text.isEmpty) return SpeakResult.speaking;
     final language = mostlyHebrew(text) ? 'he' : 'en';
+    // Taken before the first wait: a stop (or a newer answer) that arrives
+    // while the engine is still being asked must win over this one.
+    final id = '${++_count}';
     final spoken = await _engine.languages();
+    if (id != '$_count') return SpeakResult.speaking;
     if (spoken.isEmpty) return SpeakResult.noEngine;
     if (!spoken.contains(language)) return SpeakResult.noVoice;
-    final id = '${++_count}';
     value = answer;
-    if (!await _engine.speak(text, language, id)) {
-      if (id == '$_count') value = null;
+    final said = await _engine.speak(text, language, id);
+    if (id != '$_count') return SpeakResult.speaking;
+    if (!said) {
+      value = null;
       return SpeakResult.noVoice;
     }
     return SpeakResult.speaking;

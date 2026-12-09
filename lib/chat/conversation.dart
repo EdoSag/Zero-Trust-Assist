@@ -8,6 +8,7 @@ class ChatMessage {
     required this.text,
     required this.at,
     this.stopped = false,
+    this.home,
   });
 
   factory ChatMessage.fromJson(Map<String, Object?> json) => ChatMessage(
@@ -15,6 +16,7 @@ class ChatMessage {
     text: json['t'] as String? ?? '',
     at: DateTime.tryParse(json['at'] as String? ?? '') ?? DateTime(2026),
     stopped: json['s'] == true,
+    home: json['h'] as String?,
   );
 
   final ChatRole role;
@@ -24,11 +26,16 @@ class ChatMessage {
   /// An answer the user stopped before the model finished it.
   final bool stopped;
 
+  /// The model on the user's own computer that wrote this answer, such as
+  /// `gemma4:26b`; null when the phone's model did.
+  final String? home;
+
   Map<String, Object?> toJson() => {
     'r': role == ChatRole.assistant ? 'a' : 'u',
     't': text,
     'at': at.toUtc().toIso8601String(),
     if (stopped) 's': true,
+    'h': ?home,
   };
 }
 

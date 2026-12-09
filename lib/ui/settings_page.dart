@@ -11,6 +11,8 @@ import '../lab/result_store.dart';
 import '../lab/ui/lab_home_page.dart';
 import '../lab/ui/listener_test_page.dart';
 import '../models/assist_models.dart';
+import '../home/home_model.dart';
+import 'home_model_page.dart';
 import 'models_page.dart';
 import 'search_settings_page.dart';
 import '../voice/speaker.dart';
@@ -96,6 +98,19 @@ class AppSettingsRows extends ConsumerWidget {
           onTap: () => Navigator.of(
             context,
           ).push(MaterialPageRoute<void>(builder: (_) => const ModelsPage())),
+        ),
+        ListTile(
+          key: const Key('setting-home'),
+          leading: const Icon(Icons.computer_outlined),
+          title: Text(l.settingsHome),
+          subtitle: Text(switch (ref.watch(homeSettingsProvider).value) {
+            HomeSettings(ready: true, :final model?) => l.settingsHomeOn(model),
+            HomeSettings(pairing: _?) => l.settingsHomePaired,
+            _ => l.settingsHomeHint,
+          }),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const HomeModelPage()),
+          ),
         ),
         ListTile(
           key: const Key('setting-search'),
