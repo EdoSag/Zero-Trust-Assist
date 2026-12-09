@@ -21,6 +21,11 @@ import 'chat_store.dart';
 import 'conversation.dart';
 import 'prompt.dart';
 
+/// True in the panel over other apps: it runs without the account's keys,
+/// so nothing is saved, nothing of the user's apps is read, and the app's
+/// lock has nothing to do with it.
+final panelModeProvider = Provider<bool>((ref) => false);
+
 /// What the assistant is doing for the open conversation.
 enum ChatPhase {
   /// Waiting for the user.
@@ -103,6 +108,8 @@ class ChatController extends Notifier<ChatState> {
 
   @override
   ChatState build() {
+    // The panel never opens the vault, so it has no lock to follow.
+    if (ref.read(panelModeProvider)) return const ChatState();
     // A locked app shows nothing, and the model's memory is given back.
     ref.listen(vaultControllerProvider, (_, VaultState next) {
       if (next is VaultLocked) {
@@ -225,7 +232,11 @@ class ChatController extends Notifier<ChatState> {
     if (generation != _generation) return;
     await _say(
       conversation,
-      outcomeLine(plan, result, hebrew: _hebrew(conversation)),
+      // The panel cannot read the user's apps: it says where that works.
+      ref.read(panelModeProvider) &&
+              result.outcome == ActionOutcome.needsReading
+          ? needsAppLine(hebrew: _hebrew(conversation))
+          : outcomeLine(plan, result, hebrew: _hebrew(conversation)),
     );
   }
 
@@ -410,7 +421,9 @@ class ChatController extends Notifier<ChatState> {
             final now = DateTime.now();
             if (now.difference(touched) >= const Duration(seconds: 5)) {
               touched = now;
-              ref.read(vaultControllerProvider.notifier).touch();
+              if (!ref.read(panelModeProvider)) {
+                ref.read(vaultControllerProvider.notifier).touch();
+              }
             }
             if (piece.text.isEmpty) continue;
             answer.write(piece.text);

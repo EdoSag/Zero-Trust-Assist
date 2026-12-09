@@ -13,6 +13,7 @@ import '../lab/ui/listener_test_page.dart';
 import '../models/assist_models.dart';
 import '../home/home_model.dart';
 import 'home_model_page.dart';
+import '../panel/panel_link.dart';
 import 'models_page.dart';
 import 'search_settings_page.dart';
 import '../voice/speaker.dart';
@@ -146,6 +147,13 @@ class AppSettingsRows extends ConsumerWidget {
             }
             await ref.read(speakAnswersProvider.notifier).set(on);
           },
+        ),
+        ListTile(
+          key: const Key('setting-panel'),
+          leading: const Icon(Icons.picture_in_picture_alt_outlined),
+          title: Text(l.settingsPanel),
+          subtitle: Text(l.settingsPanelHint),
+          onTap: () => ref.read(panelLinkProvider).show(),
         ),
         ListTile(
           key: const Key('setting-phone-test'),

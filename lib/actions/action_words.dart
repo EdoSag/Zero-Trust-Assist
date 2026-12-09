@@ -173,6 +173,11 @@ String outcomeLine(
 }
 
 /// The line saved when the user closed the card without doing it.
+/// Said in the panel over other apps when a request needs the user's apps.
+String needsAppLine({required bool hebrew}) => hebrew
+    ? 'בשביל זה צריך את האפליקציות שלך, והן נשארות נעולות כאן. אפשר לפתוח את ZT Assist ולשאול שם.'
+    : 'That needs your apps, which stay locked here. Open ZT Assist to ask it there.';
+
 String cancelledLine({required bool hebrew}) => hebrew ? 'בוטל.' : 'Cancelled.';
 
 /// The questions ZT Assist answers from what it reads of the other apps.

@@ -527,4 +527,21 @@ class AppL10nHe extends AppL10n {
   @override
   String get problemHomeUnreachable =>
       'המחשב שלך לא עונה, ואין בטלפון מודל שיענה במקומו.';
+
+  @override
+  String get panelHint =>
+      'אפשר לשאול כל דבר, או לכוון טיימר או שעון מעורר. הפתקים, המשימות ואנשי הקשר שלך נשארים נעולים כאן: בשבילם פותחים את ZT Assist.';
+
+  @override
+  String get panelOpenApp => 'להמשיך ב-ZT Assist';
+
+  @override
+  String get panelClose => 'סגירה';
+
+  @override
+  String get settingsPanel => 'לשאול מעל כל מסך';
+
+  @override
+  String get settingsPanelHint =>
+      'מוסיפים את האריח \"לשאול את ZT Assist\" להגדרות המהירות, או בוחרים ב-ZT Assist כאפליקציית העוזר הדיגיטלי של הטלפון. הקשה כאן מנסה אותו.';
 }

@@ -17,6 +17,7 @@ import 'l10n/l10n.dart';
 import 'lab/model_store.dart';
 import 'lab/result_store.dart';
 import 'models/assist_models.dart';
+import 'panel/panel_main.dart';
 import 'service/model_choice.dart';
 import 'service/service_main.dart';
 import 'ui/settings_page.dart';
@@ -26,6 +27,11 @@ import 'ui/settings_page.dart';
 /// that is where Android looks for it, and what keeps it in a release build.
 @pragma('vm:entry-point')
 Future<void> assistServiceMain() => runAssistService();
+
+/// Started by the panel over other apps (PanelActivity.kt), in place of
+/// [main]. Here and marked for the same reasons as [assistServiceMain].
+@pragma('vm:entry-point')
+Future<void> assistPanelMain() => runAssistPanel();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

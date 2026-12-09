@@ -984,6 +984,36 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Your computer does not answer, and no model is on the phone to answer in its place.'**
   String get problemHomeUnreachable;
+
+  /// No description provided for @panelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask anything, or set a timer or an alarm. Your notes, tasks and contacts stay locked here: for those, open ZT Assist.'**
+  String get panelHint;
+
+  /// No description provided for @panelOpenApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in ZT Assist'**
+  String get panelOpenApp;
+
+  /// No description provided for @panelClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get panelClose;
+
+  /// No description provided for @settingsPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask over any screen'**
+  String get settingsPanel;
+
+  /// No description provided for @settingsPanelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the \"Ask ZT Assist\" tile to Quick Settings, or pick ZT Assist as the phone\'s digital assistant app. Tap to try it.'**
+  String get settingsPanelHint;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {
