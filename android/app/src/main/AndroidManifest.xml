@@ -6,6 +6,11 @@
          part of that encrypted sync. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- Only to scan the pairing code of ZT Assist Home (the home model).
+         Asked for when the scanner opens; pasting the code needs none. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <!-- "Hey ZT": the listener hears the microphone on the phone while it
          runs, scores each 80 ms and drops it. Nothing is recorded or sent.
          Android shows a notification the whole time (a foreground service),

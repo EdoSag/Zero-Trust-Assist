@@ -569,13 +569,18 @@ void main() {
     ) async {
       phone(tester);
       await tester.pumpWidget(
-        app(const Scaffold(body: AppSettingsRows()), world),
+        app(
+          // As in the shared settings screen, the rows scroll.
+          const Scaffold(body: SingleChildScrollView(child: AppSettingsRows())),
+          world,
+        ),
       );
       await tester.pumpAndSettle();
       expect(find.text('Model'), findsOneWidget);
       expect(find.text('Small model'), findsOneWidget);
       expect(find.text('Phone test'), findsOneWidget);
       expect(find.text('"Hey ZT" listener (test)'), findsOneWidget);
+      expect(find.text('Home model'), findsOneWidget);
       // One under the other, the listener last.
       final phoneTest = tester.getRect(
         find.byKey(const Key('setting-phone-test')),
@@ -593,8 +598,14 @@ void main() {
     testWidgets('the "Hey ZT" row opens the listener test', (tester) async {
       phone(tester);
       await tester.pumpWidget(
-        app(const Scaffold(body: AppSettingsRows()), world),
+        app(
+          // As in the shared settings screen, the rows scroll.
+          const Scaffold(body: SingleChildScrollView(child: AppSettingsRows())),
+          world,
+        ),
       );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('setting-hey-zt')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('setting-hey-zt')));
       await tester.pumpAndSettle();

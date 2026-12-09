@@ -402,4 +402,129 @@ class AppL10nHe extends AppL10n {
   @override
   String get settingsSpeakNoHebrew =>
       'למנוע הדיבור של הטלפון אין קול בעברית, ולכן תשובות בעברית נשארות על המסך.';
+
+  @override
+  String get settingsHome => 'מודל ביתי';
+
+  @override
+  String get settingsHomeHint => 'מודלים גדולים יותר, שרצים במחשב שלך.';
+
+  @override
+  String settingsHomeOn(String model) {
+    return 'פועל: $model';
+  }
+
+  @override
+  String get settingsHomePaired => 'מצומד, כבוי';
+
+  @override
+  String get homeIntro =>
+      'מחשב יכול להריץ מודלים גדולים בהרבה מטלפון. ZT Assist מדבר עם המחשב שלך ישירות בקישור מוצפן. שום דבר לא עובר דרך שרת, ורק הטלפון הזה יכול להשתמש בו.';
+
+  @override
+  String get homeStep1 => '1. במחשב, התקן Ollama והורד מודל.';
+
+  @override
+  String get homeStep2 => '2. הפעל שם את ZT Assist Home. הוא מציג קוד.';
+
+  @override
+  String get homeStep3 => '3. סרוק את הקוד כאן.';
+
+  @override
+  String get homeGuide => 'מדריך התקנה';
+
+  @override
+  String get homeScan => 'סריקת הקוד';
+
+  @override
+  String get homePaste => 'הדבקת הקוד';
+
+  @override
+  String get homePasteHint => 'השורה שמתחילה ב-ztah1.';
+
+  @override
+  String get homePair => 'צימוד';
+
+  @override
+  String get homeBadCode => 'זה לא קוד של ZT Assist Home.';
+
+  @override
+  String get homeScanHint => 'כוון את המצלמה אל הקוד בחלון של ZT Assist Home.';
+
+  @override
+  String get homeCameraRefused => 'בלי המצלמה אפשר להדביק את הקוד.';
+
+  @override
+  String get homeChecking => 'בודק…';
+
+  @override
+  String homeReachable(String runner, int count) {
+    return '$runner, $count מודלים';
+  }
+
+  @override
+  String get homeUnreachable =>
+      'לא זמין כרגע. עד שיהיה זמין, המודל שבטלפון עונה.';
+
+  @override
+  String get homeRunnerDown =>
+      'המחשב עונה, אבל מריץ המודלים שלו (Ollama) לא פועל.';
+
+  @override
+  String get homeRefused =>
+      'המחשב לא קיבל את הטלפון הזה. בדוק שהשעון שלו מכוון, או צמד מחדש.';
+
+  @override
+  String get homeRefresh => 'בדיקה חוזרת';
+
+  @override
+  String get homeUse => 'לענות עם המודל הביתי';
+
+  @override
+  String get homeUseHint =>
+      'כשהמחשב לא זמין, המודל שבטלפון עונה והתשובה מציינת זאת.';
+
+  @override
+  String get homeModels => 'המודל במחשב';
+
+  @override
+  String get homeNoModels =>
+      'אין עדיין מודלים במחשב. בטרמינל שם, הרץ: ollama pull gemma4:e4b';
+
+  @override
+  String get homeTry => 'ניסיון';
+
+  @override
+  String get homeTrying => 'שואל את המחשב…';
+
+  @override
+  String homeTryResult(String seconds, String speed) {
+    return 'מילה ראשונה אחרי $seconds שנ׳, ואז בערך $speed מילים בשנייה.';
+  }
+
+  @override
+  String get homeTryFailed => 'המחשב לא ענה.';
+
+  @override
+  String get homeWhatGoes =>
+      'כשהמודל הביתי פועל, הודעות הצ׳אט שלך נשלחות למחשב שלך, חתומות, ולשום מקום אחר. חיפוש באפליקציות שלך ובקשות מאפליקציות אחרות נשארים בטלפון.';
+
+  @override
+  String get homeUnpair => 'ביטול הצימוד למחשב הזה';
+
+  @override
+  String get chatAskingHome =>
+      'שואל את המחשב שלך. למודל גדול לוקח זמן עד המילה הראשונה.';
+
+  @override
+  String answerFromHome(String model) {
+    return 'בית · $model';
+  }
+
+  @override
+  String get answerFromPhone => 'טלפון';
+
+  @override
+  String get problemHomeUnreachable =>
+      'המחשב שלך לא עונה, ואין בטלפון מודל שיענה במקומו.';
 }

@@ -216,6 +216,47 @@ jobs:
   # Publishing is a job of its own so that only it may write to the
   # repository. The build job above runs the code of every dependency, and
   # can only read.
+  # ZT Assist Home: the small program for the user's own computer that lets
+  # the phone use a model running there (see home/README.md). Built for
+  # Windows and Linux on every run, so a pull request shows it still builds.
+  home:
+    name: ZT Assist Home (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+            file: zt-assist-home-windows-x64.exe
+          - os: ubuntu-latest
+            name: Linux
+            file: zt-assist-home-linux-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+
+      - name: Test the link and the program
+        shell: bash
+        run: |
+          (cd packages/zt_home_link && dart pub get && dart analyze && dart test)
+          (cd home && dart pub get && dart analyze && dart test)
+
+      - name: Build
+        shell: bash
+        run: cd home && dart compile exe bin/zt_assist_home.dart -o "../${{ matrix.file }}"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ matrix.file }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
+
   release:
     name: Publish the GitHub Release
     needs: apk
@@ -249,3 +290,30 @@ jobs:
 
           Download **$APK** below and open it on your phone to install or update. Android may ask you to allow installs from this source the first time." \
             --latest
+
+  # Adds ZT Assist Home to the release. Its own job, after the release is
+  # out, so a problem here can never hold back the APK.
+  home-release:
+    name: Add ZT Assist Home to the release
+    needs: [apk, release, home]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.apk.outputs.version }}
+      BUILD: ${{ needs.apk.outputs.build }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: zt-assist-home-*
+          merge-multiple: true
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "v$VERSION-build$BUILD" \
+            zt-assist-home-windows-x64.exe zt-assist-home-linux-x64 \
+            --repo "$GITHUB_REPOSITORY" --clobber

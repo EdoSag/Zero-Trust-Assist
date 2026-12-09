@@ -11,6 +11,7 @@ import '../chat/conversation.dart';
 import '../l10n/l10n.dart';
 import 'chat_drawer.dart';
 import 'search_page.dart';
+import '../home/home_model.dart';
 import '../voice/speaker.dart';
 import 'markdown_lite.dart';
 import 'models_page.dart';
@@ -210,8 +211,9 @@ class _Messages extends StatelessWidget {
           }
           return _Waiting(
             label: switch (chat.phase) {
-              ChatPhase.loadingModel => l.chatLoadingModel,
               ChatPhase.acting => l.chatActing,
+              _ when chat.home => l.chatAskingHome,
+              ChatPhase.loadingModel => l.chatLoadingModel,
               _ => l.chatThinking,
             },
           );
@@ -222,6 +224,7 @@ class _Messages extends StatelessWidget {
           text: message.text,
           stopped: message.stopped,
           showCopy: message.role == ChatRole.assistant,
+          home: message.home,
         );
       },
     );
@@ -267,12 +270,16 @@ class _Bubble extends ConsumerWidget {
     required this.text,
     this.stopped = false,
     this.showCopy = false,
+    this.home,
   });
 
   final ChatRole role;
   final String text;
   final bool stopped;
   final bool showCopy;
+
+  /// The model on the user's computer that wrote this answer, if one did.
+  final String? home;
 
   Future<void> _speak(BuildContext context, Speaker speaker) async {
     final l = context.l10n;
@@ -377,6 +384,36 @@ class _Bubble extends ConsumerWidget {
                                 : () => _speak(context, speaker),
                           );
                         },
+                      ),
+                    // Who answered: always for the computer, and for the
+                    // phone once a computer is paired, so the two are
+                    // never mistaken for each other.
+                    if (showCopy &&
+                        (home != null ||
+                            ref.watch(homeSettingsProvider).value?.pairing !=
+                                null))
+                      Flexible(
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            start: 4,
+                            end: 8,
+                          ),
+                          child: Text(
+                            home == null
+                                ? l.answerFromPhone
+                                : l.answerFromHome(home!),
+                            key: Key(
+                              home == null
+                                  ? 'answer-from-phone'
+                                  : 'answer-from-home',
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                       ),
                     if (stopped)
                       Flexible(
@@ -577,6 +614,7 @@ class _ProblemBar extends StatelessWidget {
                   ChatProblem.loadFailed => l.problemLoadFailed,
                   ChatProblem.answerFailed => l.problemAnswerFailed,
                   ChatProblem.saveFailed => l.problemSaveFailed,
+                  ChatProblem.homeUnreachable => l.problemHomeUnreachable,
                 }, style: TextStyle(color: scheme.onErrorContainer)),
                 if (detail != null)
                   Padding(

@@ -406,4 +406,130 @@ class AppL10nEn extends AppL10n {
   @override
   String get settingsSpeakNoHebrew =>
       'The phone\'s speech engine has no Hebrew voice, so Hebrew answers stay on screen.';
+
+  @override
+  String get settingsHome => 'Home model';
+
+  @override
+  String get settingsHomeHint => 'Bigger models, running on your own computer.';
+
+  @override
+  String settingsHomeOn(String model) {
+    return 'On: $model';
+  }
+
+  @override
+  String get settingsHomePaired => 'Paired, switched off';
+
+  @override
+  String get homeIntro =>
+      'A computer can run much bigger models than a phone. ZT Assist talks to yours directly over an encrypted link. Nothing goes through any server, and only this phone can use it.';
+
+  @override
+  String get homeStep1 => '1. On the computer, install Ollama and get a model.';
+
+  @override
+  String get homeStep2 => '2. Run ZT Assist Home there. It shows a code.';
+
+  @override
+  String get homeStep3 => '3. Scan the code here.';
+
+  @override
+  String get homeGuide => 'Setup guide';
+
+  @override
+  String get homeScan => 'Scan the code';
+
+  @override
+  String get homePaste => 'Paste the code';
+
+  @override
+  String get homePasteHint => 'The line that starts with ztah1.';
+
+  @override
+  String get homePair => 'Pair';
+
+  @override
+  String get homeBadCode => 'This is not a ZT Assist Home code.';
+
+  @override
+  String get homeScanHint =>
+      'Point the camera at the code in the ZT Assist Home window.';
+
+  @override
+  String get homeCameraRefused => 'Without the camera, paste the code instead.';
+
+  @override
+  String get homeChecking => 'Checking…';
+
+  @override
+  String homeReachable(String runner, int count) {
+    return '$runner, $count models';
+  }
+
+  @override
+  String get homeUnreachable =>
+      'Not reachable right now. Until it is, the phone\'s own model answers.';
+
+  @override
+  String get homeRunnerDown =>
+      'The computer answers, but its model runner (Ollama) is not running.';
+
+  @override
+  String get homeRefused =>
+      'The computer did not accept this phone. Check that its clock is right, or pair again.';
+
+  @override
+  String get homeRefresh => 'Check again';
+
+  @override
+  String get homeUse => 'Answer with the home model';
+
+  @override
+  String get homeUseHint =>
+      'When the computer is not reachable, the phone\'s own model answers and the answer says so.';
+
+  @override
+  String get homeModels => 'Model on the computer';
+
+  @override
+  String get homeNoModels =>
+      'No models on the computer yet. In a terminal there, run: ollama pull gemma4:e4b';
+
+  @override
+  String get homeTry => 'Try it';
+
+  @override
+  String get homeTrying => 'Asking the computer…';
+
+  @override
+  String homeTryResult(String seconds, String speed) {
+    return 'First word after $seconds s, then about $speed words a second.';
+  }
+
+  @override
+  String get homeTryFailed => 'The computer did not answer.';
+
+  @override
+  String get homeWhatGoes =>
+      'With the home model on, your chat messages go to your computer, sealed, and nowhere else. Searching your apps and requests from other apps stay on the phone.';
+
+  @override
+  String get homeUnpair => 'Unpair this computer';
+
+  @override
+  String get chatAskingHome =>
+      'Asking your computer. A big model takes a while before its first word.';
+
+  @override
+  String answerFromHome(String model) {
+    return 'Home · $model';
+  }
+
+  @override
+  String get answerFromPhone => 'Phone';
+
+  @override
+  String get problemHomeUnreachable =>
+      'Your computer does not answer, and no model is on the phone to answer in its place.';
 }
