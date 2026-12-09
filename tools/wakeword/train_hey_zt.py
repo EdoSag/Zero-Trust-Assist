@@ -20,6 +20,7 @@ voice generator needs newer libraries than the trainer.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import logging
 import os
@@ -44,16 +45,40 @@ PHRASES = ["hey zee tee", "hey z t", "hey zeetee", "hey zee-tee"]
 
 # Everyday sounds close to the phrase: it must stay quiet for these.
 LOOK_ALIKES = [
-    "hey sweetie", "hey siri", "hey city", "easy tea", "hey see tea",
-    "hey cutie", "hey zitty", "hey ziti", "hey zed", "hey tea", "hey zee",
-    "hey tee", "hey t", "zee tee", "hey teddy", "hey petey", "hey katie",
-    "hey kitty", "hey sweet tea", "hey sweet pea", "say city", "pay sweetie",
-    "hey zeta", "hey peter", "hey easy", "hey jd", "hey jt", "hey dt",
-    "hey vt", "hey ct", "hey pt", "hey zz top", "hey seat", "hey see",
-    "hazy tea", "a city", "the city", "hey google", "hey zoe", "hey dee",
-    "hey ziggy", "hey bitty", "hey there", "heyday", "hey you see",
-    "okay zt", "hey zero", "hey the tea", "hey z", "hey z c",
+    "hey sweetie", "hey siri", "hey cutie", "hey zed", "hey tea", "hey zee",
+    "hey tee", "hey teddy", "hey petey", "hey katie", "hey kitty",
+    "hey sweet tea", "hey sweet pea", "say city", "pay sweetie", "hey peter",
+    "hey easy", "hey jd", "hey zz top", "hey seat", "hey see", "hazy tea",
+    "a city", "the city", "hey google", "hey zoe", "hey dee", "hey ziggy",
+    "hey bitty", "hey there", "heyday", "hey you see", "hey zero",
+    "hey the tea", "hey buddy", "hey daddy", "hey mister", "hey lady",
+    "easy peasy", "a sea breeze", "she is pretty", "he is ready",
 ]
+
+# One sound away from the phrase. The first models learned these as "no"
+# and caught only 9% to 31% of the phrase itself; the likely reason is that
+# a computer voice saying "hey see tea" and one saying "hey zee tee"
+# overlap. They are only counted now, and one variant still trains on them
+# so the report shows what they cost.
+NEAR_ALIKES = [
+    "hey see tea", "hey city", "hey zitty", "hey ziti", "zee tee", "hey z c",
+    "hey zeta", "hey dt", "hey vt", "hey ct", "hey pt", "hey jt", "okay zt",
+    "easy tea", "hey t", "hey z",
+]
+
+# The models trained on the same sounds; the best on clips none of them saw
+# is the one kept. Width is the size of the model's two inner layers.
+VARIANTS = [
+    dict(name="w32", width=32, near=False),
+    dict(name="w64", width=64, near=False),
+    dict(name="w128", width=128, near=False),
+    dict(name="w64-near", width=64, near=True),
+]
+
+# Scores at or above the threshold are a wake. The lowest threshold that
+# keeps false wakes at or under this many an hour is the one the phone gets.
+THRESHOLDS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+MAX_FALSE_WAKES_PER_HOUR = 0.5
 
 SIZES = {
     # clips per phrase group, test clips, training steps, rounds of
@@ -62,9 +87,8 @@ SIZES = {
     # medium and full learn "no" from 110 hours of speech (LibriSpeech
     # train-clean-100 too): 10 hours gave 40 false wakes an hour.
     "medium": dict(n=3000, n_val=500, steps=10000, rounds=1, speech_sets=["dev-clean", "test-clean", "train-clean-100"], fp_sets=["test-other"], fp_minutes=60),
-    # Sized to finish inside GitHub's 6 hour limit: voices alone run at
-    # about 2.6 clips a second on a hosted runner.
-    "full": dict(n=10000, n_val=1000, steps=40000, rounds=2, speech_sets=["dev-clean", "test-clean", "train-clean-100"], fp_sets=["test-other"], fp_minutes=0),
+    # About 4 hours on a hosted runner, inside GitHub's 6 hour limit.
+    "full": dict(n=15000, n_val=1000, steps=40000, rounds=2, speech_sets=["dev-clean", "test-clean", "train-clean-100"], fp_sets=["test-other"], fp_minutes=0),
 }
 
 GENERATOR_URL = "https://github.com/rhasspy/piper-sample-generator/releases/download/v2.0.0/en_US-libritts_r-medium.pt"
@@ -186,7 +210,13 @@ def speech_stream(folders: list[Path], limit_seconds: float = 0):
 
 def generate(work: Path, python: str, texts: list[str], folder: Path, count: int) -> None:
     """[count] clips of [texts] in many voices, spread over the texts."""
+    # Clips of another list of texts (an older recipe) are thrown away.
+    marker = folder / ".texts"
+    wanted = hashlib.sha256("\n".join(texts).encode()).hexdigest()[:16]
+    if folder.exists() and (not marker.exists() or marker.read_text() != wanted):
+        shutil.rmtree(folder)
     folder.mkdir(parents=True, exist_ok=True)
+    marker.write_text(wanted)
     have = len(list(folder.glob("*.wav")))
     if have >= count * 0.95:
         return
@@ -350,15 +380,14 @@ def stream_features(folders: list[Path], output: Path, limit_minutes: float) -> 
 # --- Training ---------------------------------------------------------------
 
 
-def train(work: Path, total_length: int, steps: int, model_name: str) -> Path:
+def train(work: Path, features: Path, total_length: int, steps: int, variant: dict) -> Path:
     import torch
     from openwakeword.data import mmap_batch_generator
     from openwakeword.train import Model
     from openwakeword.utils import AudioFeatures
 
-    features = work / "features"
     shape = AudioFeatures(device="cpu").get_embedding_shape(total_length // 16000)
-    oww = Model(n_classes=1, input_shape=shape, model_type="dnn", layer_dim=32,
+    oww = Model(n_classes=1, input_shape=shape, model_type="dnn", layer_dim=variant["width"],
                 seconds_per_example=1280 * shape[0] / 16000)
 
     def fit(x, n=shape[0]):
@@ -371,9 +400,13 @@ def train(work: Path, total_length: int, steps: int, model_name: str) -> Path:
         "positive": str(features / "positive_train.npy"),
         "adversarial_negative": str(features / "lookalike_train.npy"),
     }
+    per_class = {"speech": 1024, "positive": 50, "adversarial_negative": 50}
+    if variant["near"]:
+        files["near"] = str(features / "near_train.npy")
+        per_class["near"] = 15
     batches = mmap_batch_generator(
         files,
-        n_per_class={"speech": 1024, "positive": 50, "adversarial_negative": 50},
+        n_per_class=per_class,
         data_transform_funcs={key: fit for key in files},
         label_transform_funcs={key: (lambda x: [1 for _ in x]) if key == "positive" else (lambda x: [0 for _ in x]) for key in files},
     )
@@ -384,6 +417,9 @@ def train(work: Path, total_length: int, steps: int, model_name: str) -> Path:
 
     x_train = torch.utils.data.DataLoader(Batches(), batch_size=None, num_workers=0)
     fp = np.load(features / "fp_stream.npy")
+    # The first half of the long speech steers the training; the second
+    # half is only for the final count (see evaluate).
+    fp = fp[: len(fp) // 2]
     fp = np.array([fp[i:i + shape[0]] for i in range(0, fp.shape[0] - shape[0], 1)])
     x_fp = torch.utils.data.DataLoader(
         torch.utils.data.TensorDataset(torch.from_numpy(fp), torch.from_numpy(np.zeros(len(fp), dtype=np.float32))),
@@ -398,15 +434,35 @@ def train(work: Path, total_length: int, steps: int, model_name: str) -> Path:
     )
     best = oww.auto_train(X_train=x_train, X_val=x_val, false_positive_val_data=x_fp, steps=steps,
                           max_negative_weight=1500, target_fp_per_hour=0.2)
-    out = work / "model"
+    out = work / "variants"
     out.mkdir(exist_ok=True)
-    oww.export_model(model=best, model_name=model_name, output_dir=str(out))
-    return out / f"{model_name}.onnx"
+    name = "hey_zt_" + variant["name"].replace("-", "_")
+    oww.export_model(model=best, model_name=name, output_dir=str(out))
+    return out / f"{name}.onnx"
 
 
-def evaluate(model: Path, work: Path, fp_hours: float) -> dict:
-    """Catches and false wakes of the exported model, as the phone counts
-    them: a wake is a score of 0.5 or more."""
+def count_wakes(scores: np.ndarray, threshold: float) -> int:
+    """Hits closer than 2 seconds (25 frames of 80 ms) count as one wake."""
+    wakes, last = 0, -1000
+    for i in np.flatnonzero(scores >= threshold):
+        if i - last > 25:
+            wakes += 1
+            last = i
+    return wakes
+
+
+def pick_threshold(rows: list[dict]) -> dict:
+    """The row that catches most while false wakes stay under the limit;
+    when none does, the row with the fewest false wakes."""
+    quiet = [row for row in rows if row["false_wakes_per_hour"] <= MAX_FALSE_WAKES_PER_HOUR]
+    if quiet:
+        return max(quiet, key=lambda row: (row["caught"], row["threshold"]))
+    return min(rows, key=lambda row: (row["false_wakes_per_hour"], -row["caught"]))
+
+
+def evaluate(model: Path, features: Path, fp_hours: float) -> dict:
+    """Catches and false wakes of the exported model as the phone counts
+    them, on clips and speech the training never saw, at every threshold."""
     import onnxruntime as ort
 
     session = ort.InferenceSession(str(model), providers=["CPUExecutionProvider"])
@@ -423,24 +479,28 @@ def evaluate(model: Path, work: Path, fp_hours: float) -> dict:
             out.append(session.run(None, {name: x[i:i + step].astype(np.float32)})[0].reshape(-1))
         return np.concatenate(out) if out else np.zeros(0)
 
-    features = work / "features"
-    pos = np.load(features / "positive_test.npy")[:, -frames:]
-    neg = np.load(features / "lookalike_test.npy")[:, -frames:]
+    pos = scores(np.load(features / "positive_final.npy")[:, -frames:])
+    neg = scores(np.load(features / "lookalike_final.npy")[:, -frames:])
+    near = scores(np.load(features / "near_final.npy")[:, -frames:])
     stream = np.load(features / "fp_stream.npy")
-    windows = np.array([stream[i:i + frames] for i in range(0, len(stream) - frames, 1)])
-    stream_scores = scores(windows)
-    # Hits closer than 2 seconds (25 frames of 80 ms) count as one wake.
-    wakes, last = 0, -1000
-    for i, s in enumerate(stream_scores):
-        if s >= 0.5 and i - last > 25:
-            wakes += 1
-            last = i
+    stream = stream[len(stream) // 2:]
+    hours = fp_hours / 2
+    stream_scores = scores(np.array([stream[i:i + frames] for i in range(0, len(stream) - frames, 1)]))
+    rows = []
+    for threshold in THRESHOLDS:
+        wakes = count_wakes(stream_scores, threshold)
+        rows.append({
+            "threshold": threshold,
+            "caught": round(float((pos >= threshold).mean()), 4),
+            "woke_on_look_alikes": round(float((neg >= threshold).mean()), 4),
+            "woke_on_near_alikes": round(float((near >= threshold).mean()), 4),
+            "false_wakes": wakes,
+            "false_wakes_per_hour": round(wakes / hours, 3) if hours else 0.0,
+        })
     return {
-        "caught_test_phrases": float((scores(pos) >= 0.5).mean()),
-        "woke_on_look_alikes": float((scores(neg) >= 0.5).mean()),
-        "false_wakes": wakes,
-        "speech_hours": round(fp_hours, 2),
-        "false_wakes_per_hour": round(wakes / fp_hours, 3) if fp_hours else None,
+        "picked": pick_threshold(rows),
+        "thresholds": rows,
+        "speech_hours": round(hours, 2),
         "frames": int(frames),
         "bytes": model.stat().st_size,
     }
@@ -492,26 +552,56 @@ def main() -> None:
         generate(work, args.generator_python, PHRASES, clips / "positive_test", size["n_val"])
         generate(work, args.generator_python, LOOK_ALIKES, clips / "lookalike_train", size["n"])
         generate(work, args.generator_python, LOOK_ALIKES, clips / "lookalike_test", size["n_val"])
+        generate(work, args.generator_python, NEAR_ALIKES, clips / "near_train", size["n"] // 4)
+        # Never shown to the training, not even to choose when to stop:
+        # the report's numbers come from these.
+        generate(work, args.generator_python, PHRASES, clips / "positive_final", size["n_val"])
+        generate(work, args.generator_python, LOOK_ALIKES, clips / "lookalike_final", size["n_val"])
+        generate(work, args.generator_python, NEAR_ALIKES, clips / "near_final", size["n_val"])
 
-    features = work / "features"
-    features.mkdir(exist_ok=True)
     total_length = clip_length(clips / "positive_test")
     LOG.info("Clip length %d samples", total_length)
+    # Kept apart by size and clip length, so a second run with another
+    # size never trains on the first one's numbers.
+    features = work / f"features-{args.size}-{total_length}"
+    features.mkdir(exist_ok=True)
     with step("features"):
         for group, rounds in [("positive_train", size["rounds"]), ("lookalike_train", size["rounds"]),
-                              ("positive_test", 1), ("lookalike_test", 1)]:
+                              ("near_train", size["rounds"]), ("positive_test", 1), ("lookalike_test", 1),
+                              ("positive_final", 1), ("lookalike_final", 1), ("near_final", 1)]:
             clip_features(clips / group, features / f"{group}.npy", total_length, background, rirs, rounds)
         speech_features(speech, features / "speech_train.npy", total_length, background, rirs)
         fp_hours = stream_features(fp_speech, features / "fp_stream.npy", size["fp_minutes"])
 
-    with step("training"):
-        model = train(work, total_length, size["steps"], args.model_name)
+    out = work / "model"
+    out.mkdir(exist_ok=True)
+    results = {}
+    for variant in VARIANTS:
+        with step(f"training {variant['name']}"):
+            model = train(work, features, total_length, size["steps"], variant)
+            results[variant["name"]] = dict(evaluate(model, features, fp_hours), file=str(model))
+        LOG.info("%s: %s", variant["name"], json.dumps(results[variant["name"]]["picked"]))
 
-    with step("check"):
-        report = evaluate(model, work, fp_hours)
-    report.update(size=args.size, clip_samples=total_length, seconds=timings,
-                  phrases=PHRASES, look_alikes=len(LOOK_ALIKES))
-    (work / "model" / "report.json").write_text(json.dumps(report, indent=2))
+    # The winner: under the false wake limit first, then most caught.
+    def rank(name: str):
+        picked = results[name]["picked"]
+        return (picked["false_wakes_per_hour"] <= MAX_FALSE_WAKES_PER_HOUR, picked["caught"])
+
+    winner = max(results, key=rank)
+    shutil.copy(results[winner]["file"], out / f"{args.model_name}.onnx")
+    for result in results.values():
+        del result["file"]
+    report = {
+        "winner": winner,
+        "threshold": results[winner]["picked"]["threshold"],
+        "caught_test_phrases": results[winner]["picked"]["caught"],
+        "woke_on_look_alikes": results[winner]["picked"]["woke_on_look_alikes"],
+        "false_wakes_per_hour": results[winner]["picked"]["false_wakes_per_hour"],
+        "variants": results,
+        "size": args.size, "clip_samples": total_length, "seconds": timings,
+        "phrases": PHRASES, "look_alikes": len(LOOK_ALIKES), "near_alikes": len(NEAR_ALIKES),
+    }
+    (out / "report.json").write_text(json.dumps(report, indent=2))
     LOG.info("Report:\n%s", json.dumps(report, indent=2))
 
 
