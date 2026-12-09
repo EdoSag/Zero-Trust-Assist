@@ -236,10 +236,11 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      # Plain Dart is all this program needs: the Dart that comes with
+      # Flutter 3.47.9, without the 1.8 GB Flutter download.
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
         with:
-          channel: stable
-          flutter-version: 3.47.9
+          sdk: 3.13.7
 
       - name: Test the link and the program
         shell: bash
