@@ -216,7 +216,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get actionNotYet =>
-      'ZT Assist can\'t do this one yet. Questions about your apps\' data and calls by name come in the next version.';
+      'ZT Assist can\'t answer this one yet. Today it reads ZT Notes, ZT Tasks, ZT Contacts and ZT Browser.';
 
   @override
   String actionGoesTo(String app) {
@@ -235,4 +235,150 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get chatActing => 'Working…';
+
+  @override
+  String get searchTitle => 'Search your apps';
+
+  @override
+  String get searchHint => 'Notes, tasks, contacts, pages';
+
+  @override
+  String get searchAll => 'All';
+
+  @override
+  String get searchEmpty =>
+      'Type a few words. ZT Assist looks in the apps you switched on, on this phone only.';
+
+  @override
+  String get searchNothing => 'Nothing found.';
+
+  @override
+  String get searchNeedsAccount =>
+      'Searching your apps needs a Zero-Trust account. Without one, each app keeps its data under a key of its own that ZT Assist cannot open.';
+
+  @override
+  String get searchNothingOn =>
+      'No app is switched on yet. Choose which apps ZT Assist may read.';
+
+  @override
+  String get searchChoose => 'Choose apps';
+
+  @override
+  String get searchCloseInMeaning => 'Close in meaning';
+
+  @override
+  String get searchFailed =>
+      'The search did not work. Check the connection and try again.';
+
+  @override
+  String searchOpenApp(String app) {
+    return 'Open $app';
+  }
+
+  @override
+  String get searchOpenPage => 'Open the page';
+
+  @override
+  String get searchCall => 'Call';
+
+  @override
+  String get searchText => 'Text';
+
+  @override
+  String get searchCopy => 'Copy';
+
+  @override
+  String get searchCopied => 'Copied';
+
+  @override
+  String searchDue(String when) {
+    return 'Due $when';
+  }
+
+  @override
+  String get searchDone => 'Done';
+
+  @override
+  String get searchKindBookmark => 'Bookmark';
+
+  @override
+  String get searchKindHistory => 'History';
+
+  @override
+  String get searchKindReading => 'Reading list';
+
+  @override
+  String get settingsSearch => 'Search your apps';
+
+  @override
+  String get settingsSearchHint =>
+      'Which apps ZT Assist may read, and search by meaning';
+
+  @override
+  String get readIntro =>
+      'ZT Assist can find things in your other Zero-Trust apps and answer questions about them, like \"find my note about the lease\" or \"what\'s Dana\'s number\". It only reads: it never changes or deletes anything there. Each app is off until you switch it on. What it reads is kept encrypted on this phone, and nothing is sent anywhere.';
+
+  @override
+  String get readNotesHint =>
+      'Titles and text. Never locked, archived or deleted notes.';
+
+  @override
+  String get readTasksHint => 'Tasks, their notes and due days.';
+
+  @override
+  String get readContactsHint =>
+      'Names, numbers and email addresses. Also lets \"call Dana\" find the number.';
+
+  @override
+  String get readBrowserHint =>
+      'Bookmarks, history and the reading list. Never private tabs.';
+
+  @override
+  String get readNeedsAccount => 'Sign in to a Zero-Trust account to use this.';
+
+  @override
+  String get meaningTitle => 'Search by meaning';
+
+  @override
+  String get meaningIntro =>
+      'Finds things by what they mean, not only by their words: \"car papers\" finds a note titled \"Vehicle licence\". It needs a search model on the phone. Still being tested in Hebrew.';
+
+  @override
+  String get meaningOff => 'Off';
+
+  @override
+  String meaningDownload(String gb) {
+    return 'Download ($gb GB)';
+  }
+
+  @override
+  String meaningDownloading(int percent) {
+    return 'Downloading… $percent%';
+  }
+
+  @override
+  String get meaningBuild => 'Prepare the search';
+
+  @override
+  String meaningBuilding(int done, int total) {
+    return 'Preparing… $done of $total';
+  }
+
+  @override
+  String meaningReady(int done, int total) {
+    return '$done of $total things are ready for search by meaning.';
+  }
+
+  @override
+  String get meaningStop => 'Stop';
+
+  @override
+  String get meaningClear => 'Delete what was prepared';
+
+  @override
+  String get meaningBuildHint =>
+      'Takes about a minute per thousand things and warms the phone. You can stop and continue later.';
+
+  @override
+  String get chatSearch => 'Search your apps';
 }

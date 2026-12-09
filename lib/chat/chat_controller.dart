@@ -14,6 +14,7 @@ import '../actions/words.dart' show mostlyHebrew;
 import '../app/assist_settings.dart';
 import '../lab/model_store.dart';
 import '../models/assist_models.dart';
+import '../reader/meaning_index.dart';
 import 'assistant.dart';
 import 'chat_store.dart';
 import 'conversation.dart';
@@ -180,13 +181,22 @@ class ChatController extends Notifier<ChatState> {
     final generation = ++_generation;
     state = ChatState(conversation: conversation, action: plan);
     final saved = await _save(conversation);
-    if (generation != _generation || saved) return;
-    state = ChatState(
-      conversation: conversation,
-      action: plan,
-      problem: ChatProblem.saveFailed,
-    );
+    if (generation != _generation) return;
+    if (!saved) {
+      state = ChatState(
+        conversation: conversation,
+        action: plan,
+        problem: ChatProblem.saveFailed,
+      );
+      return;
+    }
+    if (_isQuestion(plan)) await runAction();
   }
+
+  /// A question about the user's apps changes nothing, so it is answered
+  /// at once, without a "Do it" tap.
+  static bool _isQuestion(ActionPlan plan) =>
+      plan.spec.route == ZtActionRoute.read && plan.complete;
 
   /// Carries out the action on the card and says how it went.
   Future<void> runAction() async {
@@ -195,7 +205,9 @@ class ChatController extends Notifier<ChatState> {
     if (plan == null || conversation == null || state.busy) return;
     final generation = ++_generation;
     state = ChatState(conversation: conversation, phase: ChatPhase.acting);
-    final result = await ref.read(actionRunnerProvider).run(plan);
+    final result = await ref
+        .read(actionRunnerProvider)
+        .run(plan, hebrew: _hebrew(conversation));
     if (generation != _generation) return;
     await _say(
       conversation,
@@ -282,6 +294,9 @@ class ChatController extends Notifier<ChatState> {
     try {
       var loaded = false;
       try {
+        // The search model gives its memory back first: two models at
+        // once is more than most phones have.
+        await ref.read(meaningIndexProvider).unload();
         loaded = await assistant.ensureLoaded(path, contextSize: contextTokens);
       } on Object catch (error) {
         problem = ChatProblem.loadFailed;
@@ -318,6 +333,7 @@ class ChatController extends Notifier<ChatState> {
             conversation: _named(conversation),
             action: planned,
           );
+          if (_isQuestion(planned)) await runAction();
           return;
         }
       }

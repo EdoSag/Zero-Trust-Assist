@@ -59,9 +59,98 @@
   "actionCancel": "ביטול",
   "actionMissing": "חסר: {details}. אפשר לומר שוב עם הפרטים.",
   "actionByModel": "נקרא על ידי המודל. כדאי לבדוק את הפרטים לפני הלחיצה.",
-  "actionNotYet": "את זה ZT Assist עוד לא יודע לעשות. שאלות על הנתונים באפליקציות ושיחות לפי שם יגיעו בגרסה הבאה.",
+  "actionNotYet": "על זה ZT Assist עוד לא יודע לענות. הוא קורא כרגע את ZT Notes, ZT Tasks, ZT Contacts ו-ZT Browser.",
   "actionGoesTo": "ב-{app}",
   "actionFinishThere": "{app} תיפתח כדי לסיים שם.",
   "actionSavesThere": "{app} תציג את זה לפני השמירה.",
-  "chatActing": "מבצע…"
+  "chatActing": "מבצע…",
+  "searchTitle": "חיפוש באפליקציות שלך",
+  "searchHint": "פתקים, משימות, אנשי קשר, דפים",
+  "searchAll": "הכול",
+  "searchEmpty": "הקלידו כמה מילים. ZT Assist מחפש באפליקציות שהפעלתם, בטלפון הזה בלבד.",
+  "searchNothing": "לא נמצא דבר.",
+  "searchNeedsAccount": "חיפוש באפליקציות דורש חשבון Zero-Trust. בלי חשבון כל אפליקציה שומרת את הנתונים שלה תחת מפתח משלה, ש-ZT Assist לא יכול לפתוח.",
+  "searchNothingOn": "אף אפליקציה עוד לא מופעלת. בחרו אילו אפליקציות ZT Assist רשאי לקרוא.",
+  "searchChoose": "בחירת אפליקציות",
+  "searchCloseInMeaning": "קרוב במשמעות",
+  "searchFailed": "החיפוש לא הצליח. בדקו את החיבור ונסו שוב.",
+  "searchOpenApp": "פתיחת {app}",
+  "@searchOpenApp": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "searchOpenPage": "פתיחת הדף",
+  "searchCall": "שיחה",
+  "searchText": "הודעה",
+  "searchCopy": "העתקה",
+  "searchCopied": "הועתק",
+  "searchDue": "עד {when}",
+  "@searchDue": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "searchDone": "בוצע",
+  "searchKindBookmark": "סימנייה",
+  "searchKindHistory": "היסטוריה",
+  "searchKindReading": "רשימת קריאה",
+  "settingsSearch": "חיפוש באפליקציות שלך",
+  "settingsSearchHint": "אילו אפליקציות ZT Assist רשאי לקרוא, וחיפוש לפי משמעות",
+  "readIntro": "ZT Assist יכול למצוא דברים באפליקציות Zero-Trust האחרות שלך ולענות על שאלות עליהם, כמו \"מצא את הפתק על חוזה השכירות\" או \"מה המספר של דנה\". הוא רק קורא: הוא לעולם לא משנה או מוחק שם דבר. כל אפליקציה כבויה עד שמפעילים אותה. מה שהוא קורא נשמר מוצפן בטלפון הזה, ושום דבר לא נשלח לשום מקום.",
+  "readNotesHint": "כותרות וטקסט. לעולם לא פתקים נעולים, בארכיון או מחוקים.",
+  "readTasksHint": "משימות, ההערות שלהן ותאריכי היעד.",
+  "readContactsHint": "שמות, מספרים וכתובות אימייל. מאפשר גם ל\"התקשר לדנה\" למצוא את המספר.",
+  "readBrowserHint": "סימניות, היסטוריה ורשימת הקריאה. לעולם לא לשוניות פרטיות.",
+  "readNeedsAccount": "כדי להשתמש בזה יש להתחבר לחשבון Zero-Trust.",
+  "meaningTitle": "חיפוש לפי משמעות",
+  "meaningIntro": "מוצא דברים לפי המשמעות שלהם, לא רק לפי המילים: \"מסמכי הרכב\" ימצא פתק בשם \"רישיון רכב\". דורש מודל חיפוש בטלפון. עדיין בבדיקה בעברית.",
+  "meaningOff": "כבוי",
+  "meaningDownload": "הורדה ({gb} GB)",
+  "@meaningDownload": {
+    "placeholders": {
+      "gb": {
+        "type": "String"
+      }
+    }
+  },
+  "meaningDownloading": "מוריד… {percent}%",
+  "@meaningDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "meaningBuild": "הכנת החיפוש",
+  "meaningBuilding": "מכין… {done} מתוך {total}",
+  "@meaningBuilding": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "meaningReady": "{done} מתוך {total} פריטים מוכנים לחיפוש לפי משמעות.",
+  "@meaningReady": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "meaningStop": "עצירה",
+  "meaningClear": "מחיקת מה שהוכן",
+  "meaningBuildHint": "לוקח בערך דקה לכל אלף פריטים ומחמם את הטלפון. אפשר לעצור ולהמשיך אחר כך.",
+  "chatSearch": "חיפוש באפליקציות שלך"
 }

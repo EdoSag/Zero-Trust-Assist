@@ -8,6 +8,7 @@ import '../chat/chat_controller.dart';
 import '../chat/conversation.dart';
 import '../l10n/l10n.dart';
 import 'chat_drawer.dart';
+import 'search_page.dart';
 import 'markdown_lite.dart';
 import 'models_page.dart';
 import 'text_direction.dart';
@@ -63,6 +64,14 @@ class _ChatHomePageState extends ConsumerState<ChatHomePage> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
+          IconButton(
+            key: const Key('chat-search'),
+            tooltip: l.chatSearch,
+            icon: const Icon(Icons.manage_search),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const SearchPage())),
+          ),
           IconButton(
             key: const Key('chat-new'),
             tooltip: l.chatNew,

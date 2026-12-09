@@ -209,4 +209,33 @@ void main() {
       });
     });
   });
+
+  group('a contact\'s details', () {
+    final now = DateTime(2026, 12, 9, 10);
+    for (final (said, name) in [
+      ("What's Dana's number?", 'Dana'),
+      ('what is Dana Levi\'s phone number', 'Dana Levi'),
+      ('Find the email of Yossi', 'Yossi'),
+      ('מה הטלפון של דנה', 'דנה'),
+      ('מה המספר של דנה לוי?', 'דנה לוי'),
+      ('hey zt, what\'s Noa\'s email', 'Noa'),
+    ]) {
+      test(said, () {
+        final plan = planByRules(said, now);
+        expect(plan?.spec.id, 'contacts.find', reason: said);
+        expect(plan!.values['contact'], name);
+      });
+    }
+
+    test('other "what is" questions are not about a contact', () {
+      expect(
+        planByRules("what's the capital of France", now)?.spec.id,
+        isNot('contacts.find'),
+      );
+      expect(
+        planByRules("what's on tomorrow", now)?.spec.id,
+        isNot('contacts.find'),
+      );
+    });
+  });
 }

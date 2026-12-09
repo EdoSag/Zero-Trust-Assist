@@ -130,6 +130,10 @@ String outcomeLine(
   ].join(' · ');
   final summary = details.isEmpty ? label : '$label: $details';
   final message = result.message;
+  // A call or a text by name is answered from ZT Contacts.
+  final source = plan.spec.route == ZtActionRoute.android
+      ? appName('contacts')
+      : app;
   return switch (result.outcome) {
     ActionOutcome.done =>
       message ?? (hebrew ? '✓ $summary ($app)' : '✓ $summary ($app)'),
@@ -152,10 +156,15 @@ String outcomeLine(
           (hebrew
               ? '$app לא קיבלה את הפרטים, ולא נשמר דבר.'
               : '$app did not take the details, so nothing was saved.'),
+    ActionOutcome.answered => message ?? '',
+    ActionOutcome.needsReading =>
+      hebrew
+          ? 'כדי לענות על זה ZT Assist צריך לקרוא את $source. מפעילים את זה בהגדרות, "חיפוש באפליקציות שלך" (נדרש חשבון Zero-Trust).'
+          : 'To answer this, ZT Assist needs to read $source. Switch it on in Settings, "Search your apps" (needs a Zero-Trust account).',
     ActionOutcome.notYet =>
       hebrew
-          ? 'את זה ZT Assist עוד לא יודע לעשות. שאלות על הנתונים באפליקציות ושיחות לפי שם יגיעו בגרסה הבאה.'
-          : "ZT Assist can't do this one yet. Questions about your apps' data and calls by name come in the next version.",
+          ? 'את זה ZT Assist עוד לא יודע לעשות. הוא קורא כרגע את ZT Notes, ZT Tasks, ZT Contacts ו-ZT Browser.'
+          : "ZT Assist can't do this one yet. Today it reads ZT Notes, ZT Tasks, ZT Contacts and ZT Browser.",
     ActionOutcome.failed =>
       hebrew
           ? 'זה לא הצליח. אפשר לנסות שוב, או לעשות את זה ב-$app.'
@@ -166,12 +175,10 @@ String outcomeLine(
 /// The line saved when the user closed the card without doing it.
 String cancelledLine({required bool hebrew}) => hebrew ? 'בוטל.' : 'Cancelled.';
 
+/// The questions ZT Assist answers from what it reads of the other apps.
+const answeredQuestions = {'notes.find', 'contacts.find', 'tasks.due'};
+
 /// Whether the runner can carry [plan] out in this version.
-bool canRunNow(ActionPlan plan) {
-  if (plan.spec.route == ZtActionRoute.read) return false;
-  final byName =
-      (plan.spec.id == ZtActionCatalog.call.id ||
-          plan.spec.id == ZtActionCatalog.text.id) &&
-      !plan.values.containsKey('number');
-  return !byName;
-}
+bool canRunNow(ActionPlan plan) =>
+    plan.spec.route != ZtActionRoute.read ||
+    answeredQuestions.contains(plan.spec.id);
