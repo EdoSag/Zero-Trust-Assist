@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,7 +11,28 @@ import 'package:zerotrust_assist/voice/speaker.dart';
 import 'fake_engine.dart';
 import 'support/app.dart';
 
+class _SlowSpeech extends FakeSpeech {
+  final asked = Completer<Set<String>>();
+
+  @override
+  Future<Set<String>> languages() => asked.future;
+}
+
 void main() {
+  test(
+    'a stop wins over an answer whose voice is still being looked up',
+    () async {
+      final speech = _SlowSpeech();
+      final speaker = Speaker(speech);
+      final going = speaker.speak('Hello there');
+      await speaker.stop();
+      speech.asked.complete({'en'});
+      await going;
+      expect(speech.said, isEmpty);
+      expect(speaker.value, isNull);
+    },
+  );
+
   test('an answer is said without its Markdown, code and links', () {
     expect(
       spokenText(
