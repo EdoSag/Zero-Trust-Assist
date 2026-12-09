@@ -532,4 +532,21 @@ class AppL10nEn extends AppL10n {
   @override
   String get problemHomeUnreachable =>
       'Your computer does not answer, and no model is on the phone to answer in its place.';
+
+  @override
+  String get panelHint =>
+      'Ask anything, or set a timer or an alarm. Your notes, tasks and contacts stay locked here: for those, open ZT Assist.';
+
+  @override
+  String get panelOpenApp => 'Continue in ZT Assist';
+
+  @override
+  String get panelClose => 'Close';
+
+  @override
+  String get settingsPanel => 'Ask over any screen';
+
+  @override
+  String get settingsPanelHint =>
+      'Add the \"Ask ZT Assist\" tile to Quick Settings, or pick ZT Assist as the phone\'s digital assistant app. Tap to try it.';
 }

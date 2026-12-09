@@ -60,6 +60,43 @@
                 <data android:scheme="https" android:host="zerotrust.bz" android:pathPrefix="/auth/assist/"/>
             </intent-filter>
         </activity>
+        <!-- ZT Assist as a panel over whatever is on screen (PanelActivity).
+             A see-through window in a task of its own, kept out of the
+             recent apps. Open to other apps only as the phone's assistant
+             (ACTION_ASSIST); it takes nothing from the intent that opens
+             it, and never opens the account's vault. -->
+        <activity
+            android:name=".PanelActivity"
+            android:exported="true"
+            android:label="@string/panel_label"
+            android:theme="@style/PanelTheme"
+            android:launchMode="singleTask"
+            android:taskAffinity="dev.sagron.zerotrustassist.panel"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/PanelTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <!-- The "Ask ZT Assist" tile in Quick Settings. Only the system may
+             bind it. -->
+        <service
+            android:name=".PanelTileService"
+            android:exported="true"
+            android:label="@string/panel_label"
+            android:icon="@drawable/ic_tile_assist"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
         <!-- Answers the other Zero-Trust apps (a summary of a note, a
              correction). Open to bind, but every message is checked: only
              apps signed with the same key as this one are answered (see
