@@ -12,6 +12,7 @@ import '../lab/ui/lab_home_page.dart';
 import '../lab/ui/listener_test_page.dart';
 import '../models/assist_models.dart';
 import 'models_page.dart';
+import 'search_settings_page.dart';
 
 /// Where the phone test keeps its results. `main` puts the real one in.
 final resultStoreProvider = Provider<ResultStore>(
@@ -88,6 +89,15 @@ class AppSettingsRows extends ConsumerWidget {
           onTap: () => Navigator.of(
             context,
           ).push(MaterialPageRoute<void>(builder: (_) => const ModelsPage())),
+        ),
+        ListTile(
+          key: const Key('setting-search'),
+          leading: const Icon(Icons.manage_search),
+          title: Text(l.settingsSearch),
+          subtitle: Text(l.settingsSearchHint),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const SearchSettingsPage()),
+          ),
         ),
         ListTile(
           key: const Key('setting-phone-test'),

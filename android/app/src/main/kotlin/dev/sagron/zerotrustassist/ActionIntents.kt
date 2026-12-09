@@ -91,6 +91,13 @@ class ActionIntents(private val activity: Activity) {
                 val query = text("query") ?: return null
                 Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query).finishing(false)
             }
+            "browser.open" -> {
+                // A page ZT Assist found in ZT Browser's own bookmarks or
+                // history, opened there. Only web addresses.
+                val url = text("url")?.let(Uri::parse) ?: return null
+                if (url.scheme != "https" && url.scheme != "http") return null
+                Intent(Intent.ACTION_VIEW, url).finishing(false)
+            }
             "suite.open" -> {
                 val launch = activity.packageManager.getLaunchIntentForPackage(target) ?: return null
                 return launch to false

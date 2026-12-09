@@ -214,7 +214,7 @@ class AppL10nHe extends AppL10n {
 
   @override
   String get actionNotYet =>
-      'את זה ZT Assist עוד לא יודע לעשות. שאלות על הנתונים באפליקציות ושיחות לפי שם יגיעו בגרסה הבאה.';
+      'על זה ZT Assist עוד לא יודע לענות. הוא קורא כרגע את ZT Notes, ZT Tasks, ZT Contacts ו-ZT Browser.';
 
   @override
   String actionGoesTo(String app) {
@@ -233,4 +233,149 @@ class AppL10nHe extends AppL10n {
 
   @override
   String get chatActing => 'מבצע…';
+
+  @override
+  String get searchTitle => 'חיפוש באפליקציות שלך';
+
+  @override
+  String get searchHint => 'פתקים, משימות, אנשי קשר, דפים';
+
+  @override
+  String get searchAll => 'הכול';
+
+  @override
+  String get searchEmpty =>
+      'הקלידו כמה מילים. ZT Assist מחפש באפליקציות שהפעלתם, בטלפון הזה בלבד.';
+
+  @override
+  String get searchNothing => 'לא נמצא דבר.';
+
+  @override
+  String get searchNeedsAccount =>
+      'חיפוש באפליקציות דורש חשבון Zero-Trust. בלי חשבון כל אפליקציה שומרת את הנתונים שלה תחת מפתח משלה, ש-ZT Assist לא יכול לפתוח.';
+
+  @override
+  String get searchNothingOn =>
+      'אף אפליקציה עוד לא מופעלת. בחרו אילו אפליקציות ZT Assist רשאי לקרוא.';
+
+  @override
+  String get searchChoose => 'בחירת אפליקציות';
+
+  @override
+  String get searchCloseInMeaning => 'קרוב במשמעות';
+
+  @override
+  String get searchFailed => 'החיפוש לא הצליח. בדקו את החיבור ונסו שוב.';
+
+  @override
+  String searchOpenApp(String app) {
+    return 'פתיחת $app';
+  }
+
+  @override
+  String get searchOpenPage => 'פתיחת הדף';
+
+  @override
+  String get searchCall => 'שיחה';
+
+  @override
+  String get searchText => 'הודעה';
+
+  @override
+  String get searchCopy => 'העתקה';
+
+  @override
+  String get searchCopied => 'הועתק';
+
+  @override
+  String searchDue(String when) {
+    return 'עד $when';
+  }
+
+  @override
+  String get searchDone => 'בוצע';
+
+  @override
+  String get searchKindBookmark => 'סימנייה';
+
+  @override
+  String get searchKindHistory => 'היסטוריה';
+
+  @override
+  String get searchKindReading => 'רשימת קריאה';
+
+  @override
+  String get settingsSearch => 'חיפוש באפליקציות שלך';
+
+  @override
+  String get settingsSearchHint =>
+      'אילו אפליקציות ZT Assist רשאי לקרוא, וחיפוש לפי משמעות';
+
+  @override
+  String get readIntro =>
+      'ZT Assist יכול למצוא דברים באפליקציות Zero-Trust האחרות שלך ולענות על שאלות עליהם, כמו \"מצא את הפתק על חוזה השכירות\" או \"מה המספר של דנה\". הוא רק קורא: הוא לעולם לא משנה או מוחק שם דבר. כל אפליקציה כבויה עד שמפעילים אותה. מה שהוא קורא נשמר מוצפן בטלפון הזה, ושום דבר לא נשלח לשום מקום.';
+
+  @override
+  String get readNotesHint =>
+      'כותרות וטקסט. לעולם לא פתקים נעולים, בארכיון או מחוקים.';
+
+  @override
+  String get readTasksHint => 'משימות, ההערות שלהן ותאריכי היעד.';
+
+  @override
+  String get readContactsHint =>
+      'שמות, מספרים וכתובות אימייל. מאפשר גם ל\"התקשר לדנה\" למצוא את המספר.';
+
+  @override
+  String get readBrowserHint =>
+      'סימניות, היסטוריה ורשימת הקריאה. לעולם לא לשוניות פרטיות.';
+
+  @override
+  String get readNeedsAccount => 'כדי להשתמש בזה יש להתחבר לחשבון Zero-Trust.';
+
+  @override
+  String get meaningTitle => 'חיפוש לפי משמעות';
+
+  @override
+  String get meaningIntro =>
+      'מוצא דברים לפי המשמעות שלהם, לא רק לפי המילים: \"מסמכי הרכב\" ימצא פתק בשם \"רישיון רכב\". דורש מודל חיפוש בטלפון. עדיין בבדיקה בעברית.';
+
+  @override
+  String get meaningOff => 'כבוי';
+
+  @override
+  String meaningDownload(String gb) {
+    return 'הורדה ($gb GB)';
+  }
+
+  @override
+  String meaningDownloading(int percent) {
+    return 'מוריד… $percent%';
+  }
+
+  @override
+  String get meaningBuild => 'הכנת החיפוש';
+
+  @override
+  String meaningBuilding(int done, int total) {
+    return 'מכין… $done מתוך $total';
+  }
+
+  @override
+  String meaningReady(int done, int total) {
+    return '$done מתוך $total פריטים מוכנים לחיפוש לפי משמעות.';
+  }
+
+  @override
+  String get meaningStop => 'עצירה';
+
+  @override
+  String get meaningClear => 'מחיקת מה שהוכן';
+
+  @override
+  String get meaningBuildHint =>
+      'לוקח בערך דקה לכל אלף פריטים ומחמם את הטלפון. אפשר לעצור ולהמשיך אחר כך.';
+
+  @override
+  String get chatSearch => 'חיפוש באפליקציות שלך';
 }

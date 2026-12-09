@@ -21,7 +21,7 @@ class _Runner extends ActionRunner {
   final ran = <ActionPlan>[];
 
   @override
-  Future<ActionResult> run(ActionPlan plan) async {
+  Future<ActionResult> run(ActionPlan plan, {bool hebrew = false}) async {
     ran.add(plan);
     return ActionResult(outcome);
   }
@@ -64,6 +64,15 @@ void main() {
     expect(world.engines, isEmpty);
     expect(runner.ran, isEmpty);
     expect(world.repository.saved, hasLength(1));
+  });
+
+  test('a question about the apps is answered at once, with no tap', () async {
+    final c = container(outcome: ActionOutcome.answered);
+    await controllerOf(c).send('find my note about the lease');
+    final chat = stateOf(c);
+    expect(runner.ran.single.spec.id, 'notes.find');
+    expect(chat.action, isNull);
+    expect(chat.messages, hasLength(2));
   });
 
   test('"Do it" carries it out and says how it went', () async {
@@ -191,7 +200,7 @@ void main() {
       expect(find.textContaining('✓ Set alarm'), findsOneWidget);
     });
 
-    testWidgets('a call by name cannot be done yet, in Hebrew', (tester) async {
+    testWidgets('a call by name can be done, in Hebrew', (tester) async {
       phone(tester);
       final world = TestWorld();
       await tester.pumpWidget(
@@ -208,9 +217,9 @@ void main() {
       await tester.tap(find.byKey(const Key('chat-send')));
       await tester.pumpAndSettle();
 
+      // The number comes from ZT Contacts when "Do it" is tapped.
       expect(find.byKey(const Key('action-card')), findsOneWidget);
-      expect(find.byKey(const Key('action-do')), findsNothing);
-      expect(find.byKey(const Key('action-note')), findsOneWidget);
+      expect(find.byKey(const Key('action-do')), findsOneWidget);
       expect(find.text('דנה'), findsOneWidget);
     });
   });

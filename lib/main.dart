@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -36,6 +37,9 @@ Future<void> main() async {
   unawaited(IncomingLinks.listen());
   // English or Hebrew, as picked in Settings, from the first frame.
   await ZtLanguageController.preload();
+  // Answers are written in the language of the question, which may not be
+  // the language of the screen: both languages' date words are loaded.
+  await initializeDateFormatting();
   // Models go in the app's data folder, not its cache: Android may empty the
   // cache whenever it is short of space, and these files are gigabytes.
   final support = await getApplicationSupportDirectory();

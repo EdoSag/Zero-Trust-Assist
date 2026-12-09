@@ -180,13 +180,22 @@ class ChatController extends Notifier<ChatState> {
     final generation = ++_generation;
     state = ChatState(conversation: conversation, action: plan);
     final saved = await _save(conversation);
-    if (generation != _generation || saved) return;
-    state = ChatState(
-      conversation: conversation,
-      action: plan,
-      problem: ChatProblem.saveFailed,
-    );
+    if (generation != _generation) return;
+    if (!saved) {
+      state = ChatState(
+        conversation: conversation,
+        action: plan,
+        problem: ChatProblem.saveFailed,
+      );
+      return;
+    }
+    if (_isQuestion(plan)) await runAction();
   }
+
+  /// A question about the user's apps changes nothing, so it is answered
+  /// at once, without a "Do it" tap.
+  static bool _isQuestion(ActionPlan plan) =>
+      plan.spec.route == ZtActionRoute.read && plan.complete;
 
   /// Carries out the action on the card and says how it went.
   Future<void> runAction() async {
@@ -195,7 +204,9 @@ class ChatController extends Notifier<ChatState> {
     if (plan == null || conversation == null || state.busy) return;
     final generation = ++_generation;
     state = ChatState(conversation: conversation, phase: ChatPhase.acting);
-    final result = await ref.read(actionRunnerProvider).run(plan);
+    final result = await ref
+        .read(actionRunnerProvider)
+        .run(plan, hebrew: _hebrew(conversation));
     if (generation != _generation) return;
     await _say(
       conversation,
@@ -318,6 +329,7 @@ class ChatController extends Notifier<ChatState> {
             conversation: _named(conversation),
             action: planned,
           );
+          if (_isQuestion(planned)) await runAction();
           return;
         }
       }
