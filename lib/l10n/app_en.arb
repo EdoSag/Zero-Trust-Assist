@@ -221,5 +221,12 @@
   "meaningStop": "Stop",
   "meaningClear": "Delete what was prepared",
   "meaningBuildHint": "Takes about a minute per thousand things and warms the phone. You can stop and continue later.",
-  "chatSearch": "Search your apps"
+  "chatSearch": "Search your apps",
+  "speakAnswer": "Read aloud",
+  "speakStop": "Stop reading",
+  "speakNoEngine": "This phone has no speech engine. On GrapheneOS, install Speech Services from the App Store.",
+  "speakNoVoice": "The phone's speech engine has no voice for this language.",
+  "settingsSpeak": "Read answers aloud",
+  "settingsSpeakHint": "Says every answer with the phone's own speech engine. Nothing leaves the phone.",
+  "settingsSpeakNoHebrew": "The phone's speech engine has no Hebrew voice, so Hebrew answers stay on screen."
 }

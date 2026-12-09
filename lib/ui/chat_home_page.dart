@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import '../chat/conversation.dart';
 import '../l10n/l10n.dart';
 import 'chat_drawer.dart';
 import 'search_page.dart';
+import '../voice/speaker.dart';
 import 'markdown_lite.dart';
 import 'models_page.dart';
 import 'text_direction.dart';
@@ -50,6 +53,25 @@ class _ChatHomePageState extends ConsumerState<ChatHomePage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    // "Read answers aloud": a finished answer is said, a new message or
+    // another chat cuts it off.
+    ref.listen(chatControllerProvider, (before, now) {
+      final speaker = ref.read(speakerProvider);
+      if (now.busy && before?.busy != true) unawaited(speaker.stop());
+      if (now.conversation?.id != before?.conversation?.id) {
+        unawaited(speaker.stop());
+        return;
+      }
+      if (before?.busy != true || now.busy || now.problem != null) return;
+      if (ref.read(speakAnswersProvider).value != true) return;
+      final last = now.messages.lastOrNull;
+      if (last == null || last.role != ChatRole.assistant || last.stopped) {
+        return;
+      }
+      unawaited(speaker.speak(last.text));
+    });
+    // Read from the phone before the first answer ends.
+    ref.watch(speakAnswersProvider);
     final chat = ref.watch(chatControllerProvider);
     final controller = ref.read(chatControllerProvider.notifier);
     final conversation = chat.conversation;
@@ -238,7 +260,7 @@ class _Waiting extends StatelessWidget {
   }
 }
 
-class _Bubble extends StatelessWidget {
+class _Bubble extends ConsumerWidget {
   const _Bubble({
     super.key,
     required this.role,
@@ -252,8 +274,24 @@ class _Bubble extends StatelessWidget {
   final bool stopped;
   final bool showCopy;
 
+  Future<void> _speak(BuildContext context, Speaker speaker) async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await speaker.speak(text);
+    final problem = switch (result) {
+      SpeakResult.speaking => null,
+      SpeakResult.noEngine => l.speakNoEngine,
+      SpeakResult.noVoice => l.speakNoVoice,
+    };
+    if (problem != null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(problem), duration: const Duration(seconds: 5)),
+      );
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -318,11 +356,35 @@ class _Bubble extends StatelessWidget {
                           );
                         },
                       ),
+                    if (showCopy)
+                      ValueListenableBuilder<String?>(
+                        valueListenable: ref.watch(speakerProvider),
+                        builder: (context, speaking, _) {
+                          final speaker = ref.read(speakerProvider);
+                          final saying = speaking == text;
+                          return IconButton(
+                            key: Key(saying ? 'answer-stop' : 'answer-speak'),
+                            tooltip: saying ? l.speakStop : l.speakAnswer,
+                            visualDensity: VisualDensity.compact,
+                            iconSize: 18,
+                            icon: Icon(
+                              saying
+                                  ? Icons.stop_circle_outlined
+                                  : Icons.volume_up_outlined,
+                            ),
+                            onPressed: saying
+                                ? speaker.stop
+                                : () => _speak(context, speaker),
+                          );
+                        },
+                      ),
                     if (stopped)
-                      Text(
-                        l.chatStopped,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                      Flexible(
+                        child: Text(
+                          l.chatStopped,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                   ],

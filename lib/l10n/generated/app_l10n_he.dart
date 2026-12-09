@@ -378,4 +378,28 @@ class AppL10nHe extends AppL10n {
 
   @override
   String get chatSearch => 'חיפוש באפליקציות שלך';
+
+  @override
+  String get speakAnswer => 'הקראה';
+
+  @override
+  String get speakStop => 'עצירת ההקראה';
+
+  @override
+  String get speakNoEngine =>
+      'בטלפון הזה אין מנוע דיבור. ב-GrapheneOS מתקינים את Speech Services מחנות האפליקציות.';
+
+  @override
+  String get speakNoVoice => 'למנוע הדיבור של הטלפון אין קול לשפה הזאת.';
+
+  @override
+  String get settingsSpeak => 'הקראת התשובות';
+
+  @override
+  String get settingsSpeakHint =>
+      'מקריא כל תשובה בעזרת מנוע הדיבור של הטלפון. שום דבר לא יוצא מהטלפון.';
+
+  @override
+  String get settingsSpeakNoHebrew =>
+      'למנוע הדיבור של הטלפון אין קול בעברית, ולכן תשובות בעברית נשארות על המסך.';
 }

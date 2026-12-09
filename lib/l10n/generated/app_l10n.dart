@@ -726,6 +726,48 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Search your apps'**
   String get chatSearch;
+
+  /// No description provided for @speakAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud'**
+  String get speakAnswer;
+
+  /// No description provided for @speakStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading'**
+  String get speakStop;
+
+  /// No description provided for @speakNoEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no speech engine. On GrapheneOS, install Speech Services from the App Store.'**
+  String get speakNoEngine;
+
+  /// No description provided for @speakNoVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s speech engine has no voice for this language.'**
+  String get speakNoVoice;
+
+  /// No description provided for @settingsSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Read answers aloud'**
+  String get settingsSpeak;
+
+  /// No description provided for @settingsSpeakHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Says every answer with the phone\'s own speech engine. Nothing leaves the phone.'**
+  String get settingsSpeakHint;
+
+  /// No description provided for @settingsSpeakNoHebrew.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s speech engine has no Hebrew voice, so Hebrew answers stay on screen.'**
+  String get settingsSpeakNoHebrew;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

@@ -14,6 +14,7 @@ import 'package:zerotrust_assist/lab/device_info.dart';
 import 'package:zerotrust_assist/lab/model_catalog.dart';
 import 'package:zerotrust_assist/lab/model_store.dart';
 import 'package:zerotrust_assist/models/assist_models.dart';
+import 'package:zerotrust_assist/voice/speaker.dart';
 
 import '../fake_engine.dart';
 
@@ -136,12 +137,43 @@ class FakeDeviceInfo implements DeviceInfo {
 const readySmall = ModelState(ModelStage.ready, path: '/models/small.litertlm');
 const readyLarge = ModelState(ModelStage.ready, path: '/models/large.litertlm');
 
+/// A speech engine that remembers what it was asked to say.
+class FakeSpeech implements SpeechEngine {
+  FakeSpeech({this.spoken = const {'en'}});
+
+  Set<String> spoken;
+  final said = <(String text, String language)>[];
+  var stops = 0;
+  void Function(String id)? _onDone;
+  String? _id;
+
+  @override
+  set onDone(void Function(String id)? listener) => _onDone = listener;
+
+  @override
+  Future<Set<String>> languages() async => spoken;
+
+  @override
+  Future<bool> speak(String text, String language, String id) async {
+    said.add((text, language));
+    _id = id;
+    return true;
+  }
+
+  @override
+  Future<void> stop() async => stops++;
+
+  /// The engine finished the last thing it was given.
+  void finish() => _onDone?.call(_id!);
+}
+
 /// What a test can look at after [overridesFor] built the app's parts.
 class TestWorld {
   late MemoryChatRepository repository;
   late FixedModelStore store;
   late FakeDeviceInfo device;
   late InMemoryPreferencesStore prefs;
+  late FakeSpeech speech;
 
   /// Every engine the app made, in order.
   final engines = <FakeEngine>[];
@@ -169,6 +201,7 @@ List<Override> overridesFor(
     ztPreferencesStoreProvider.overrideWithValue(world.prefs),
     modelStoreProvider.overrideWithValue(world.store),
     deviceInfoProvider.overrideWithValue(world.device),
+    speechEngineProvider.overrideWithValue(world.speech = FakeSpeech()),
     assistantProvider.overrideWith(
       (ref) => Assistant(
         createEngine: () {
