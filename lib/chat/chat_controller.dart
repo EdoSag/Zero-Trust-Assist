@@ -14,6 +14,7 @@ import '../actions/words.dart' show mostlyHebrew;
 import '../app/assist_settings.dart';
 import '../lab/model_store.dart';
 import '../models/assist_models.dart';
+import '../reader/meaning_index.dart';
 import 'assistant.dart';
 import 'chat_store.dart';
 import 'conversation.dart';
@@ -293,6 +294,9 @@ class ChatController extends Notifier<ChatState> {
     try {
       var loaded = false;
       try {
+        // The search model gives its memory back first: two models at
+        // once is more than most phones have.
+        await ref.read(meaningIndexProvider).unload();
         loaded = await assistant.ensureLoaded(path, contextSize: contextTokens);
       } on Object catch (error) {
         problem = ChatProblem.loadFailed;
