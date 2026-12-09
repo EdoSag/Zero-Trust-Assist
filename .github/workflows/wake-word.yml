@@ -1,6 +1,6 @@
 # Trains the "Hey ZT" wake word model (tools/wakeword). Run it by hand from
 # the Actions tab. A pull request that changes the recipe runs the full
-# size (about 2 hours), so each change is judged on the real model.
+# size (about 4 hours), so each change is judged on the real model.
 # The model and its report are kept as the run's download for 30 days.
 name: Hey ZT wake word
 
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       size:
-        description: smoke (minutes, checks the recipe), medium (about 1 hour) or full (about 2 hours)
+        description: smoke (minutes, checks the recipe), medium (about 1.5 hours) or full (about 4 hours)
         required: true
         default: full
         type: choice
