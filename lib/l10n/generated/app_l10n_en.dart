@@ -381,4 +381,29 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get chatSearch => 'Search your apps';
+
+  @override
+  String get speakAnswer => 'Read aloud';
+
+  @override
+  String get speakStop => 'Stop reading';
+
+  @override
+  String get speakNoEngine =>
+      'This phone has no speech engine. On GrapheneOS, install Speech Services from the App Store.';
+
+  @override
+  String get speakNoVoice =>
+      'The phone\'s speech engine has no voice for this language.';
+
+  @override
+  String get settingsSpeak => 'Read answers aloud';
+
+  @override
+  String get settingsSpeakHint =>
+      'Says every answer with the phone\'s own speech engine. Nothing leaves the phone.';
+
+  @override
+  String get settingsSpeakNoHebrew =>
+      'The phone\'s speech engine has no Hebrew voice, so Hebrew answers stay on screen.';
 }

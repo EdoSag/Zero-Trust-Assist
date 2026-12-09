@@ -16,12 +16,15 @@ import kotlin.concurrent.thread
 // unlocks the app needs a fragment activity.
 class MainActivity : FlutterFragmentActivity() {
     private var heyZt: HeyZtChannel? = null
+    private var speech: SpeechChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         actions(flutterEngine)
         // The "Hey ZT" listener test: see HeyZtChannel.
         heyZt = HeyZtChannel(this, flutterEngine)
+        // Answers read aloud: see SpeechChannel.
+        speech = SpeechChannel(this, flutterEngine)
         // What the phone test records next to its speed numbers: which phone,
         // how much memory, how hot, how much battery. Read by
         // lib/lab/device_info.dart.
@@ -52,6 +55,11 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onDestroy() {
+        speech?.shutdown()
+        super.onDestroy()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

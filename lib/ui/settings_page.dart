@@ -13,11 +13,18 @@ import '../lab/ui/listener_test_page.dart';
 import '../models/assist_models.dart';
 import 'models_page.dart';
 import 'search_settings_page.dart';
+import '../voice/speaker.dart';
 
 /// Where the phone test keeps its results. `main` puts the real one in.
 final resultStoreProvider = Provider<ResultStore>(
   (ref) => throw UnimplementedError('resultStoreProvider is set in main()'),
 );
+
+/// Whether the phone's speech engine has a Hebrew voice; null with no engine.
+final _hebrewVoiceProvider = FutureProvider<bool?>((ref) async {
+  final spoken = await ref.watch(speechEngineProvider).languages();
+  return spoken.isEmpty ? null : spoken.contains('he');
+});
 
 /// The shared Zero-Trust settings screen, with Assist's own rows.
 class AssistSettingsPage extends ConsumerWidget {
@@ -98,6 +105,32 @@ class AppSettingsRows extends ConsumerWidget {
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const SearchSettingsPage()),
           ),
+        ),
+        SwitchListTile(
+          key: const Key('setting-speak'),
+          secondary: const Icon(Icons.volume_up_outlined),
+          title: Text(l.settingsSpeak),
+          subtitle: Text(
+            ref.watch(speakAnswersProvider).value == true &&
+                    ref.watch(_hebrewVoiceProvider).value == false
+                ? l.settingsSpeakNoHebrew
+                : l.settingsSpeakHint,
+          ),
+          value: ref.watch(speakAnswersProvider).value ?? false,
+          onChanged: (on) async {
+            final messenger = ScaffoldMessenger.of(context);
+            if (on &&
+                (await ref.read(speechEngineProvider).languages()).isEmpty) {
+              messenger.showSnackBar(
+                SnackBar(
+                  content: Text(l.speakNoEngine),
+                  duration: const Duration(seconds: 5),
+                ),
+              );
+              return;
+            }
+            await ref.read(speakAnswersProvider.notifier).set(on);
+          },
         ),
         ListTile(
           key: const Key('setting-phone-test'),
