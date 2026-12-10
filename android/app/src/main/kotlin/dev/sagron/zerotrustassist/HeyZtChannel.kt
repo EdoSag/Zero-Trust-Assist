@@ -171,9 +171,15 @@ class HeyZtChannel(private val activity: Activity, engine: FlutterEngine) {
                 }
                 out.toByteArray()
             }
-            // Opened once before it is kept: a file that is not a model
-            // must not replace the one that works.
-            WakeScorer.open(activity, bytes).close()
+            // Run on three seconds of silence before it is kept: a file
+            // that opens but cannot score sound (some other model) must
+            // not replace the one that works.
+            WakeScorer.open(activity, bytes).use { scorer ->
+                val silence = ShortArray(WakeScorer.CHUNK)
+                var scored = false
+                repeat(TRIAL_CHUNKS) { scored = scorer.accept(silence) != null || scored }
+                require(scored) { "This file is not a wake model" }
+            }
             val target = WakeScorer.loadedModel(activity)
             target.parentFile?.mkdirs()
             target.writeBytes(bytes)
@@ -234,6 +240,8 @@ class HeyZtChannel(private val activity: Activity, engine: FlutterEngine) {
     companion object {
         private const val REQUEST_CODE = 7302
         private const val MODEL_REQUEST = 7303
+        // Past the warm-up of either kind of model.
+        private const val TRIAL_CHUNKS = 40
         private const val MAX_MODEL_BYTES = 40 * 1024 * 1024
         // Notifications need asking only from Android 13.
         private val WANTED = listOfNotNull(

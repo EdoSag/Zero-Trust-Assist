@@ -44,8 +44,14 @@ class FakeWakeListener implements WakeListener {
   @override
   Future<int> sampleCount() async => samples;
 
+  /// When set, a recording lasts until it is completed.
+  Completer<void>? recording;
+
   @override
-  Future<int> recordSample() async => ++samples;
+  Future<int> recordSample() async {
+    await recording?.future;
+    return ++samples;
+  }
 
   @override
   Future<void> clearSamples() async => samples = 0;
@@ -336,5 +342,30 @@ void main() {
     );
     listener.status(listening: false);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the listener cannot start while a recording is being made', (
+    tester,
+  ) async {
+    final listener = FakeWakeListener()..recording = Completer<void>();
+    await show(tester, listener);
+    await tester.tap(find.byKey(const Key('voice-record')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Say "Hey ZT" now…'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('listener-start')))
+          .onPressed,
+      isNull,
+    );
+    listener.recording!.complete();
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('listener-start')))
+          .onPressed,
+      isNotNull,
+    );
   });
 }

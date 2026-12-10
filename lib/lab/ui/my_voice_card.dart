@@ -15,6 +15,7 @@ class MyVoiceCard extends StatefulWidget {
     required this.listener,
     required this.threshold,
     required this.enabled,
+    this.onBusy,
   });
 
   final WakeListener listener;
@@ -24,6 +25,10 @@ class MyVoiceCard extends StatefulWidget {
 
   /// False while the listener itself has the microphone.
   final bool enabled;
+
+  /// Told when the card takes or frees the microphone or the model, so the
+  /// page does not start the listener meanwhile.
+  final ValueChanged<bool>? onBusy;
 
   @override
   State<MyVoiceCard> createState() => _MyVoiceCardState();
@@ -65,11 +70,13 @@ class _MyVoiceCardState extends State<MyVoiceCard> {
       _working = !recording;
       _problem = null;
     });
+    widget.onBusy?.call(true);
     try {
       await work();
     } on PlatformException catch (error) {
       if (mounted) setState(() => _problem = error.message ?? error.code);
     } finally {
+      widget.onBusy?.call(false);
       if (mounted) {
         setState(() {
           _recording = false;

@@ -39,6 +39,9 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
   bool _noisy = false;
   double _threshold = 0.5;
   bool _starting = false;
+
+  /// The "Your voice" card has the microphone or is scoring.
+  bool _voiceBusy = false;
   WakeStatus? _status;
   int _missed = 0;
   String? _problem;
@@ -285,7 +288,7 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
           else
             FilledButton.icon(
               key: const Key('listener-start'),
-              onPressed: _hasModel == true ? _start : null,
+              onPressed: _hasModel == true && !_voiceBusy ? _start : null,
               icon: const Icon(Icons.hearing),
               label: const Text('Start listening'),
             ),
@@ -354,6 +357,9 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
             listener: widget.listener,
             threshold: _threshold,
             enabled: !busy,
+            onBusy: (busy) {
+              if (mounted) setState(() => _voiceBusy = busy);
+            },
           ),
         ],
       ),
