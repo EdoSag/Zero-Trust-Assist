@@ -8,21 +8,44 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
 
 /**
  * The phone test's line to the "Hey ZT" listener (HeyZtListenerService),
  * used by lib/lab/wake_listener.dart:
  *
  * - `zt_assist/wake` methods: hasModel, permissions (asks for the
- *   microphone and notifications), start(threshold), stop.
+ *   microphone and notifications), start(threshold), stop; the owner's own
+ *   recordings (sampleCount, recordSample, clearSamples, scoreSamples); and
+ *   the model that listens (modelInfo, loadModel, forgetModel).
  * - `zt_assist/wake/events`: what the listener hears, as maps with a
  *   "type" of "status" or "wake".
  */
 class HeyZtChannel(private val activity: Activity, engine: FlutterEngine) {
     private var pendingPermissions: MethodChannel.Result? = null
+    private var pendingModel: MethodChannel.Result? = null
+    private val samples = VoiceSamples(activity)
+
+    // Recording and scoring take seconds: never on the screen's thread.
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+
+    private fun <T> offMain(result: MethodChannel.Result, work: () -> T) {
+        worker.execute {
+            val outcome = runCatching(work)
+            main.post {
+                outcome.fold(
+                    onSuccess = { result.success(it) },
+                    onFailure = { result.error("wake", "${it.javaClass.simpleName}: ${it.message}", null) },
+                )
+            }
+        }
+    }
 
     init {
         MethodChannel(engine.dartExecutor.binaryMessenger, "zt_assist/wake")
@@ -44,6 +67,26 @@ class HeyZtChannel(private val activity: Activity, engine: FlutterEngine) {
                         )
                     }
                     "lastStage" -> result.success(HeyZtListenerService.lastStage(activity))
+                    // The owner's own recordings (see VoiceSamples).
+                    "sampleCount" -> result.success(samples.files().size)
+                    "recordSample" -> offMain(result) { samples.record() }
+                    "clearSamples" -> {
+                        samples.clear()
+                        result.success(null)
+                    }
+                    "scoreSamples" -> offMain(result) {
+                        WakeScorer.open(activity).use { scorer ->
+                            samples.scores(scorer).map { it.toDouble() }
+                        }
+                    }
+                    // Which model listens: the built-in one, or one loaded
+                    // from a file to try it without a new build.
+                    "modelInfo" -> offMain(result) { modelInfo() }
+                    "loadModel" -> pickModel(result)
+                    "forgetModel" -> {
+                        WakeScorer.loadedModel(activity).delete()
+                        result.success(null)
+                    }
                     "stop" -> {
                         activity.startService(
                             Intent(activity, HeyZtListenerService::class.java)
@@ -78,6 +121,71 @@ class HeyZtChannel(private val activity: Activity, engine: FlutterEngine) {
                     receiver = null
                 }
             })
+    }
+
+    private fun modelInfo(): Map<String, Any?> {
+        val loaded = WakeScorer.loadedModel(activity).isFile
+        val engine = runCatching {
+            if (WakeScorer.isStreaming(WakeScorer.wakeModel(activity))) "LiveKit" else "openWakeWord"
+        }.getOrNull()
+        return mapOf("loaded" to loaded, "engine" to engine)
+    }
+
+    private fun pickModel(result: MethodChannel.Result) {
+        pendingModel?.success(false)
+        pendingModel = result
+        runCatching {
+            activity.startActivityForResult(
+                Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*"),
+                MODEL_REQUEST,
+            )
+        }.onFailure {
+            pendingModel = null
+            result.error("wake", "${it.javaClass.simpleName}: ${it.message}", null)
+        }
+    }
+
+    /** Called by MainActivity with the file the person picked, if any. */
+    fun onActivityResult(requestCode: Int, data: Intent?): Boolean {
+        if (requestCode != MODEL_REQUEST) return false
+        val result = pendingModel ?: return true
+        pendingModel = null
+        val uri = data?.data
+        if (uri == null) {
+            result.success(false)
+            return true
+        }
+        offMain(result) {
+            val bytes = activity.contentResolver.openInputStream(uri)!!.use { input ->
+                // A wake model is a few megabytes: anything far bigger is
+                // not one, and is not read into memory.
+                val out = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    out.write(buffer, 0, n)
+                    require(out.size() <= MAX_MODEL_BYTES) { "This file is too big to be a wake model" }
+                }
+                out.toByteArray()
+            }
+            // Run on three seconds of silence before it is kept: a file
+            // that opens but cannot score sound (some other model) must
+            // not replace the one that works.
+            WakeScorer.open(activity, bytes).use { scorer ->
+                val silence = ShortArray(WakeScorer.CHUNK)
+                var scored = false
+                repeat(TRIAL_CHUNKS) { scored = scorer.accept(silence) != null || scored }
+                require(scored) { "This file is not a wake model" }
+            }
+            val target = WakeScorer.loadedModel(activity)
+            target.parentFile?.mkdirs()
+            target.writeBytes(bytes)
+            true
+        }
+        return true
     }
 
     private fun hasModel(): Boolean {
@@ -131,6 +239,10 @@ class HeyZtChannel(private val activity: Activity, engine: FlutterEngine) {
 
     companion object {
         private const val REQUEST_CODE = 7302
+        private const val MODEL_REQUEST = 7303
+        // Past the warm-up of either kind of model.
+        private const val TRIAL_CHUNKS = 40
+        private const val MAX_MODEL_BYTES = 40 * 1024 * 1024
         // Notifications need asking only from Android 13.
         private val WANTED = listOfNotNull(
             Manifest.permission.RECORD_AUDIO,

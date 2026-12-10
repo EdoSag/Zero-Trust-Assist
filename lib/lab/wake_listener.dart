@@ -88,6 +88,24 @@ class WakePermissions {
   final bool notifications;
 }
 
+/// How long one recording of the owner's voice is (VoiceSamples.kt).
+const voiceSampleLength = Duration(seconds: 3);
+
+/// The model the listener uses.
+class WakeModelInfo {
+  const WakeModelInfo({this.loaded = false, this.engine});
+
+  /// Loaded from a file in the phone test, not the one built in.
+  final bool loaded;
+
+  /// "openWakeWord" or "LiveKit"; null when the model cannot be read.
+  final String? engine;
+}
+
+/// How many of [scores] reach [threshold]: the recordings the model heard.
+int heardAt(List<double> scores, double threshold) =>
+    scores.where((score) => score >= threshold).length;
+
 /// The phone test's line to the "Hey ZT" listener on the phone (see
 /// HeyZtChannel.kt). A fake in tests.
 class WakeListener {
@@ -130,6 +148,49 @@ class WakeListener {
   }
 
   Future<void> stop() => _channel.invokeMethod<void>('stop');
+
+  /// How many recordings of the owner's own "Hey ZT" are kept on the phone.
+  Future<int> sampleCount() async {
+    try {
+      return await _channel.invokeMethod<int>('sampleCount') ?? 0;
+    } on MissingPluginException {
+      return 0;
+    }
+  }
+
+  /// Records [voiceSampleLength] of the microphone and keeps it on the
+  /// phone; answers how many are kept now.
+  Future<int> recordSample() async =>
+      await _channel.invokeMethod<int>('recordSample') ?? 0;
+
+  Future<void> clearSamples() => _channel.invokeMethod<void>('clearSamples');
+
+  /// The model's highest score for each recording, 0 to 1.
+  Future<List<double>> scoreSamples() async => [
+    ...?await _channel.invokeListMethod<double>('scoreSamples'),
+  ];
+
+  /// Which model listens.
+  Future<WakeModelInfo> modelInfo() async {
+    try {
+      final map = await _channel.invokeMapMethod<String, Object?>('modelInfo');
+      return WakeModelInfo(
+        loaded: map?['loaded'] == true,
+        engine: map?['engine'] as String?,
+      );
+    } on MissingPluginException {
+      return const WakeModelInfo();
+    }
+  }
+
+  /// Lets the person pick a model file to listen with in place of the
+  /// built-in one; false when they picked nothing. Throws a
+  /// [PlatformException] when the file is not a wake model.
+  Future<bool> loadModel() async =>
+      await _channel.invokeMethod<bool>('loadModel') ?? false;
+
+  /// Back to the built-in model.
+  Future<void> forgetModel() => _channel.invokeMethod<void>('forgetModel');
 
   Stream<WakeEvent> events() => _events.receiveBroadcastStream().map((event) {
     final map = event as Map<Object?, Object?>;

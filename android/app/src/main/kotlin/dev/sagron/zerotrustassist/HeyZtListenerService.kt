@@ -103,11 +103,7 @@ class HeyZtListenerService : Service() {
     @SuppressLint("MissingPermission")
     private fun listen(threshold: Float) {
         stage(this, "loading the models")
-        val detector = HeyZtDetector(
-            asset("wakeword/melspectrogram.onnx"),
-            asset("wakeword/embedding_model.onnx"),
-            wakeModel(),
-        )
+        val detector = WakeScorer.open(this)
         val minBuffer = AudioRecord.getMinBufferSize(
             HeyZtDetector.SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
         )
@@ -184,14 +180,6 @@ class HeyZtListenerService : Service() {
             detector.close()
         }
     }
-
-    /** A model copied in by hand (for trying a new one) wins over the built-in one. */
-    private fun wakeModel(): ByteArray {
-        val copied = filesDir.resolve("wakeword/hey_zt.onnx")
-        return if (copied.isFile) copied.readBytes() else asset("wakeword/hey_zt.onnx")
-    }
-
-    private fun asset(path: String): ByteArray = assets.open(path).use { it.readBytes() }
 
     private fun buzz() {
         val vibrator = (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator

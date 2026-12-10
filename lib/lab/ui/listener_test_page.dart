@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../app_info.dart';
 import '../device_info.dart';
 import '../wake_listener.dart';
+import 'my_voice_card.dart';
 
 /// The "Hey ZT" listener test (AX0): how often the listener hears the
 /// phrase, how often it wakes on its own, and what listening costs in
@@ -38,6 +39,9 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
   bool _noisy = false;
   double _threshold = 0.5;
   bool _starting = false;
+
+  /// The "Your voice" card has the microphone or is scoring.
+  bool _voiceBusy = false;
   WakeStatus? _status;
   int _missed = 0;
   String? _problem;
@@ -284,7 +288,7 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
           else
             FilledButton.icon(
               key: const Key('listener-start'),
-              onPressed: _hasModel == true ? _start : null,
+              onPressed: _hasModel == true && !_voiceBusy ? _start : null,
               icon: const Icon(Icons.hearing),
               label: const Text('Start listening'),
             ),
@@ -348,6 +352,15 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
               label: const Text('Copy report'),
             ),
           ],
+          const SizedBox(height: 24),
+          MyVoiceCard(
+            listener: widget.listener,
+            threshold: _threshold,
+            enabled: !busy,
+            onBusy: (busy) {
+              if (mounted) setState(() => _voiceBusy = busy);
+            },
+          ),
         ],
       ),
     );
