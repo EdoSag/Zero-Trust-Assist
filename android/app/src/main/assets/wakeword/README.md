@@ -15,3 +15,8 @@ Read by HeyZtDetector (android/app/src/main/kotlin/.../HeyZtDetector.kt).
   model for the phone test, not yet good enough to ship.
   A model copied to the app's files folder as `wakeword/hey_zt.onnx` is used
   instead, for trying a new one.
+
+A LiveKit WakeWord model (tools/wakeword-livekit) can take `hey_zt.onnx`'s
+place: it is one file that takes the sound itself, and needs neither of the
+two openWakeWord files above. WakeScorer.kt tells the kinds apart by the
+model's inputs.

@@ -2,8 +2,6 @@ package dev.sagron.zerotrustassist
 
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
-import ai.onnxruntime.OrtSession
-import java.io.Closeable
 import java.nio.FloatBuffer
 
 /**
@@ -29,7 +27,9 @@ class HeyZtDetector(
     melModel: ByteArray,
     embeddingModel: ByteArray,
     wakeModel: ByteArray,
-) : Closeable {
+) : WakeScorer {
+    override val engine = "openWakeWord"
+
     private val env = OrtEnvironment.getEnvironment().apply {
         // Nothing leaves the phone: ONNX Runtime's own usage telemetry off
         // (its start-up hook is removed in the manifest too).
@@ -38,10 +38,7 @@ class HeyZtDetector(
 
     // One thread each: the models are tiny, and a listener that takes every
     // core would cost battery all day.
-    private val options = OrtSession.SessionOptions().apply {
-        setIntraOpNumThreads(1)
-        setInterOpNumThreads(1)
-    }
+    private val options = WakeScorer.quietOptions()
     private val mel = env.createSession(melModel, options)
     private val embedding = env.createSession(embeddingModel, options)
     private val wake = env.createSession(wakeModel, options)
@@ -67,7 +64,7 @@ class HeyZtDetector(
      * Takes the next 80 ms and gives the wake score, or null while there is
      * not yet enough sound to judge (the first 2 seconds).
      */
-    fun accept(chunk: ShortArray): Float? {
+    override fun accept(chunk: ShortArray): Float? {
         require(chunk.size == CHUNK) { "Feed $CHUNK samples at a time" }
         System.arraycopy(sound, CHUNK, sound, 0, MEL_OVERLAP)
         // Sample values as they are (-32768..32767), not scaled to -1..1:
@@ -91,7 +88,7 @@ class HeyZtDetector(
     }
 
     /** Forgets what was heard, as after a wake. */
-    fun reset() {
+    override fun reset() {
         sound.fill(0f)
         melFrames.clear()
         repeat(EMBEDDING_FRAMES) { melFrames.add(FloatArray(MEL_BINS) { 1f }) }

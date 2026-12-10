@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../app_info.dart';
 import '../device_info.dart';
 import '../wake_listener.dart';
+import 'my_voice_card.dart';
 
 /// The "Hey ZT" listener test (AX0): how often the listener hears the
 /// phrase, how often it wakes on its own, and what listening costs in
@@ -348,6 +349,12 @@ class _ListenerTestPageState extends State<ListenerTestPage> {
               label: const Text('Copy report'),
             ),
           ],
+          const SizedBox(height: 24),
+          MyVoiceCard(
+            listener: widget.listener,
+            threshold: _threshold,
+            enabled: !busy,
+          ),
         ],
       ),
     );

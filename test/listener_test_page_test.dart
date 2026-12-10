@@ -36,6 +36,39 @@ class FakeWakeListener implements WakeListener {
   @override
   Future<String?> lastStage() async => stage;
 
+  int samples = 0;
+  List<double> scores = const [];
+  WakeModelInfo info = const WakeModelInfo(engine: 'openWakeWord');
+  String? loadProblem;
+
+  @override
+  Future<int> sampleCount() async => samples;
+
+  @override
+  Future<int> recordSample() async => ++samples;
+
+  @override
+  Future<void> clearSamples() async => samples = 0;
+
+  @override
+  Future<List<double>> scoreSamples() async => scores;
+
+  @override
+  Future<WakeModelInfo> modelInfo() async => info;
+
+  @override
+  Future<bool> loadModel() async {
+    if (loadProblem != null) {
+      throw PlatformException(code: 'wake', message: loadProblem);
+    }
+    info = const WakeModelInfo(loaded: true, engine: 'LiveKit');
+    return true;
+  }
+
+  @override
+  Future<void> forgetModel() async =>
+      info = const WakeModelInfo(engine: 'openWakeWord');
+
   @override
   Stream<WakeEvent> events() => events$.stream;
 
@@ -207,5 +240,101 @@ void main() {
       find.byKey(const Key('listener-start')),
     );
     expect(start.onPressed, isNull);
+  });
+
+  test('recordings count as heard from the chosen sureness up', () {
+    expect(heardAt([0.2, 0.5, 0.91], 0.5), 2);
+    expect(heardAt([0.2, 0.5, 0.91], 0.9), 1);
+    expect(heardAt(const [], 0.5), 0);
+  });
+
+  testWidgets('your own recordings are counted against the model', (
+    tester,
+  ) async {
+    final listener = FakeWakeListener()..scores = [0.9, 0.3, 0.6];
+    await show(tester, listener);
+    expect(find.text('Model: built in (openWakeWord)'), findsOneWidget);
+    // Nothing to check before something is recorded.
+    expect(
+      tester
+          .widget<OutlinedButton>(find.byKey(const Key('voice-check')))
+          .onPressed,
+      isNull,
+    );
+    expect(find.byKey(const Key('voice-clear')), findsNothing);
+
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const Key('voice-record')));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Record one (3 kept)'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('voice-check')));
+    await tester.pumpAndSettle();
+    expect(find.text('Heard 2 of 3 at 0.50'), findsOneWidget);
+
+    // Every button of the card is inside the screen, one under the other.
+    final screen = tester.getSize(find.byType(Scaffold));
+    final keys = [
+      'voice-load-model',
+      'voice-record',
+      'voice-check',
+      'voice-clear',
+    ];
+    var bottom = 0.0;
+    for (final key in keys) {
+      final box = tester.getRect(find.byKey(Key(key)));
+      expect(box.left, greaterThanOrEqualTo(0), reason: key);
+      expect(box.right, lessThanOrEqualTo(screen.width), reason: key);
+      expect(box.top, greaterThanOrEqualTo(bottom), reason: key);
+      bottom = box.bottom;
+    }
+
+    await tester.tap(find.byKey(const Key('voice-clear')));
+    await tester.pumpAndSettle();
+    expect(listener.samples, 0);
+    expect(find.byKey(const Key('voice-result')), findsNothing);
+  });
+
+  testWidgets('a model file can be tried and put back', (tester) async {
+    final listener = FakeWakeListener();
+    await show(tester, listener);
+    expect(find.byKey(const Key('voice-forget-model')), findsNothing);
+    await tester.tap(find.byKey(const Key('voice-load-model')));
+    await tester.pumpAndSettle();
+    expect(find.text('Model: loaded from a file (LiveKit)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('voice-forget-model')));
+    await tester.pumpAndSettle();
+    expect(find.text('Model: built in (openWakeWord)'), findsOneWidget);
+  });
+
+  testWidgets('a file that is not a model says so and changes nothing', (
+    tester,
+  ) async {
+    final listener = FakeWakeListener()..loadProblem = 'Not a wake model';
+    await show(tester, listener);
+    await tester.tap(find.byKey(const Key('voice-load-model')));
+    await tester.pumpAndSettle();
+    expect(find.text('Not a wake model'), findsOneWidget);
+    expect(find.text('Model: built in (openWakeWord)'), findsOneWidget);
+  });
+
+  testWidgets('recording waits while the listener has the microphone', (
+    tester,
+  ) async {
+    final listener = FakeWakeListener();
+    await show(tester, listener);
+    await tester.tap(find.byKey(const Key('listener-start')));
+    await tester.pump();
+    listener.status(startedAt: DateTime.now());
+    await tester.pump();
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('voice-record')))
+          .onPressed,
+      isNull,
+    );
+    listener.status(listening: false);
+    await tester.pumpAndSettle();
   });
 }
