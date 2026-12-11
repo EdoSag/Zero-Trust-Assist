@@ -80,6 +80,7 @@ final List<_Rule> _rules = [
   _call,
   _text,
   _findNote,
+  _findContact,
   _search,
   _agenda,
   _tasksDue,
@@ -291,6 +292,30 @@ ActionPlan? _findNote(_Said said) {
   final match = english ?? hebrew;
   if (match == null) return null;
   return _plan(ZtActionCatalog.findNote, {'query': said.grab(match, 1)});
+}
+
+/// "What's Dana's number", "מה הטלפון של דנה".
+ActionPlan? _findContact(_Said said) {
+  const what =
+      r'(?:phone number|number|phone|mobile|email address|email|e-mail|contact details|details)';
+  final english =
+      RegExp(
+        "^(?:what(?:'s| is)|find|show(?: me)?|give me|tell me|get(?: me)?) (.+?)(?:'s|’s|s')? $what\$",
+      ).firstMatch(said.lower) ??
+      RegExp(
+        "^(?:what(?:'s| is)|find|show(?: me)?|give me|tell me|get(?: me)?) the $what (?:of|for) (.+)\$",
+      ).firstMatch(said.lower);
+  final hebrew = RegExp(
+    r'^(?:מה|מהו|תמצא(?: לי)? את|מצא(?: לי)? את|תן לי את|תראה לי את)\s*ה?(?:מספר הטלפון|מספר|טלפון|נייד|מייל|אימייל|פרטים|פרטי הקשר) של\s+(.+)$',
+  ).firstMatch(said.lower);
+  final match = english ?? hebrew;
+  if (match == null) return null;
+  final name = said.grab(match, 1);
+  if (name.isEmpty ||
+      RegExp(r'^(?:my|the|a|an)$').hasMatch(name.toLowerCase())) {
+    return null;
+  }
+  return _plan(ZtActionCatalog.findContact, {'contact': name});
 }
 
 ActionPlan? _search(_Said said) {

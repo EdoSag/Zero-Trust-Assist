@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,9 @@ import '../chat/chat_controller.dart';
 import '../chat/conversation.dart';
 import '../l10n/l10n.dart';
 import 'chat_drawer.dart';
+import 'search_page.dart';
+import '../home/home_model.dart';
+import '../voice/speaker.dart';
 import 'markdown_lite.dart';
 import 'models_page.dart';
 import 'text_direction.dart';
@@ -22,30 +27,6 @@ class ChatHomePage extends ConsumerStatefulWidget {
 }
 
 class _ChatHomePageState extends ConsumerState<ChatHomePage> {
-  final _input = TextEditingController();
-  final _focus = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    // The send button is off while the box is empty.
-    _input.addListener(() => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _input.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  void _send() {
-    final text = _input.text;
-    if (text.trim().isEmpty) return;
-    _input.clear();
-    ref.read(chatControllerProvider.notifier).send(text);
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -63,6 +44,14 @@ class _ChatHomePageState extends ConsumerState<ChatHomePage> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
+          IconButton(
+            key: const Key('chat-search'),
+            tooltip: l.chatSearch,
+            icon: const Icon(Icons.manage_search),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const SearchPage())),
+          ),
           IconButton(
             key: const Key('chat-new'),
             tooltip: l.chatNew,
@@ -83,30 +72,127 @@ class _ChatHomePageState extends ConsumerState<ChatHomePage> {
             ),
         ],
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: chat.messages.isEmpty && !chat.busy
-                  ? const _EmptyChat()
-                  : _Messages(chat: chat),
-            ),
-            if (chat.problem != null)
-              _ProblemBar(chat: chat, onDismiss: controller.clearProblem),
-            if (chat.action case final action?)
-              _ActionCard(
-                plan: action,
-                onDo: controller.runAction,
-                onCancel: controller.cancelAction,
-              ),
-            _Composer(
-              input: _input,
-              focus: _focus,
-              busy: chat.busy,
-              onSend: _send,
-              onStop: controller.stop,
-            ),
-          ],
+      body: const SafeArea(child: ChatPane()),
+    );
+  }
+}
+
+/// The open conversation and the box to write in. The whole chat screen,
+/// and the panel over other apps, are built around it.
+class ChatPane extends ConsumerStatefulWidget {
+  const ChatPane({super.key, this.compact = false, this.autofocus = false});
+
+  /// Only as tall as its messages need, for the panel over other apps.
+  final bool compact;
+
+  /// The keyboard opens with the pane.
+  final bool autofocus;
+
+  @override
+  ConsumerState<ChatPane> createState() => _ChatPaneState();
+}
+
+class _ChatPaneState extends ConsumerState<ChatPane> {
+  final _input = TextEditingController();
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    // The send button is off while the box is empty.
+    _input.addListener(() => setState(() {}));
+    if (widget.autofocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus.requestFocus();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _input.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    final text = _input.text;
+    if (text.trim().isEmpty) return;
+    _input.clear();
+    ref.read(chatControllerProvider.notifier).send(text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // "Read answers aloud": a finished answer is said, a new message or
+    // another chat cuts it off.
+    ref.listen(chatControllerProvider, (before, now) {
+      final speaker = ref.read(speakerProvider);
+      if (now.busy && before?.busy != true) unawaited(speaker.stop());
+      if (now.conversation?.id != before?.conversation?.id) {
+        unawaited(speaker.stop());
+        return;
+      }
+      if (before?.busy != true || now.busy || now.problem != null) return;
+      if (ref.read(speakAnswersProvider).value != true) return;
+      final last = now.messages.lastOrNull;
+      if (last == null || last.role != ChatRole.assistant || last.stopped) {
+        return;
+      }
+      unawaited(speaker.speak(last.text));
+    });
+    // Read from the phone before the first answer ends.
+    ref.watch(speakAnswersProvider);
+    final chat = ref.watch(chatControllerProvider);
+    final controller = ref.read(chatControllerProvider.notifier);
+    final empty = chat.messages.isEmpty && !chat.busy;
+    return Column(
+      mainAxisSize: widget.compact ? MainAxisSize.min : MainAxisSize.max,
+      children: [
+        if (widget.compact)
+          if (empty)
+            const _PanelHint()
+          else
+            Flexible(child: _Messages(chat: chat, shrinkWrap: true))
+        else
+          Expanded(child: empty ? const _EmptyChat() : _Messages(chat: chat)),
+        if (chat.problem != null)
+          _ProblemBar(chat: chat, onDismiss: controller.clearProblem),
+        if (chat.action case final action?)
+          _ActionCard(
+            plan: action,
+            onDo: controller.runAction,
+            onCancel: controller.cancelAction,
+          ),
+        _Composer(
+          input: _input,
+          focus: _focus,
+          busy: chat.busy,
+          onSend: _send,
+          onStop: controller.stop,
+        ),
+      ],
+    );
+  }
+}
+
+/// What the panel over other apps can do, shown until the first question.
+class _PanelHint extends StatelessWidget {
+  const _PanelHint();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          context.l10n.panelHint,
+          key: const Key('panel-hint'),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ),
     );
@@ -155,9 +241,12 @@ class _EmptyChat extends StatelessWidget {
 /// The messages, newest at the bottom. The list is built from the bottom
 /// up, so it stays on the newest line while an answer grows.
 class _Messages extends StatelessWidget {
-  const _Messages({required this.chat});
+  const _Messages({required this.chat, this.shrinkWrap = false});
 
   final ChatState chat;
+
+  /// Only as tall as the messages, up to the room there is.
+  final bool shrinkWrap;
 
   @override
   Widget build(BuildContext context) {
@@ -166,6 +255,7 @@ class _Messages extends StatelessWidget {
     final extra = chat.busy ? 1 : 0;
     return ListView.builder(
       reverse: true,
+      shrinkWrap: shrinkWrap,
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       itemCount: messages.length + extra,
       itemBuilder: (context, index) {
@@ -179,8 +269,9 @@ class _Messages extends StatelessWidget {
           }
           return _Waiting(
             label: switch (chat.phase) {
-              ChatPhase.loadingModel => l.chatLoadingModel,
               ChatPhase.acting => l.chatActing,
+              _ when chat.home => l.chatAskingHome,
+              ChatPhase.loadingModel => l.chatLoadingModel,
               _ => l.chatThinking,
             },
           );
@@ -191,6 +282,7 @@ class _Messages extends StatelessWidget {
           text: message.text,
           stopped: message.stopped,
           showCopy: message.role == ChatRole.assistant,
+          home: message.home,
         );
       },
     );
@@ -229,13 +321,14 @@ class _Waiting extends StatelessWidget {
   }
 }
 
-class _Bubble extends StatelessWidget {
+class _Bubble extends ConsumerWidget {
   const _Bubble({
     super.key,
     required this.role,
     required this.text,
     this.stopped = false,
     this.showCopy = false,
+    this.home,
   });
 
   final ChatRole role;
@@ -243,8 +336,27 @@ class _Bubble extends StatelessWidget {
   final bool stopped;
   final bool showCopy;
 
+  /// The model on the user's computer that wrote this answer, if one did.
+  final String? home;
+
+  Future<void> _speak(BuildContext context, Speaker speaker) async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await speaker.speak(text);
+    final problem = switch (result) {
+      SpeakResult.speaking => null,
+      SpeakResult.noEngine => l.speakNoEngine,
+      SpeakResult.noVoice => l.speakNoVoice,
+    };
+    if (problem != null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(problem), duration: const Duration(seconds: 5)),
+      );
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -309,11 +421,65 @@ class _Bubble extends StatelessWidget {
                           );
                         },
                       ),
+                    if (showCopy)
+                      ValueListenableBuilder<String?>(
+                        valueListenable: ref.watch(speakerProvider),
+                        builder: (context, speaking, _) {
+                          final speaker = ref.read(speakerProvider);
+                          final saying = speaking == text;
+                          return IconButton(
+                            key: Key(saying ? 'answer-stop' : 'answer-speak'),
+                            tooltip: saying ? l.speakStop : l.speakAnswer,
+                            visualDensity: VisualDensity.compact,
+                            iconSize: 18,
+                            icon: Icon(
+                              saying
+                                  ? Icons.stop_circle_outlined
+                                  : Icons.volume_up_outlined,
+                            ),
+                            onPressed: saying
+                                ? speaker.stop
+                                : () => _speak(context, speaker),
+                          );
+                        },
+                      ),
+                    // Who answered: always for the computer, and for the
+                    // phone once a computer is paired, so the two are
+                    // never mistaken for each other.
+                    if (showCopy &&
+                        (home != null ||
+                            ref.watch(homeSettingsProvider).value?.pairing !=
+                                null))
+                      Flexible(
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            start: 4,
+                            end: 8,
+                          ),
+                          child: Text(
+                            home == null
+                                ? l.answerFromPhone
+                                : l.answerFromHome(home!),
+                            key: Key(
+                              home == null
+                                  ? 'answer-from-phone'
+                                  : 'answer-from-home',
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
                     if (stopped)
-                      Text(
-                        l.chatStopped,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                      Flexible(
+                        child: Text(
+                          l.chatStopped,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                   ],
@@ -506,6 +672,7 @@ class _ProblemBar extends StatelessWidget {
                   ChatProblem.loadFailed => l.problemLoadFailed,
                   ChatProblem.answerFailed => l.problemAnswerFailed,
                   ChatProblem.saveFailed => l.problemSaveFailed,
+                  ChatProblem.homeUnreachable => l.problemHomeUnreachable,
                 }, style: TextStyle(color: scheme.onErrorContainer)),
                 if (detail != null)
                   Padding(

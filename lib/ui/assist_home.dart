@@ -6,8 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app/assist_settings.dart';
 import '../chat/assistant.dart';
 import '../chat/chat_controller.dart';
+import '../chat/chat_store.dart';
+import '../chat/conversation.dart';
 import '../lab/model_store.dart';
 import '../models/assist_models.dart';
+import '../panel/panel_link.dart';
 import 'chat_home_page.dart';
 import 'model_setup_page.dart';
 
@@ -36,9 +39,31 @@ class _AssistHomeState extends ConsumerState<AssistHome> {
   late final AppLifecycleListener _lifecycle;
   Timer? _hidden;
 
+  /// A conversation started in the panel over another app carries on
+  /// here: saved like any other, and opened.
+  Future<void> _takeFromPanel() async {
+    final json = await ref.read(panelLinkProvider).take();
+    if (json == null || !mounted) return;
+    final repository = ref.read(chatRepositoryProvider);
+    final conversation = Conversation.fromJson(
+      repository.newId(),
+      json,
+      DateTime.now(),
+    );
+    if (conversation.messages.isEmpty) return;
+    try {
+      await repository.save(conversation);
+    } on Object {
+      // Still shown; the next message saves it.
+    }
+    if (mounted) ref.read(chatControllerProvider.notifier).open(conversation);
+  }
+
   @override
   void initState() {
     super.initState();
+    ref.read(panelLinkProvider).listen(_takeFromPanel);
+    unawaited(_takeFromPanel());
     _lifecycle = AppLifecycleListener(
       onHide: () {
         _hidden?.cancel();

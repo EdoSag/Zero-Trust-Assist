@@ -53,3 +53,18 @@ At least 90 of 100 catches in a quiet room and 75 of 100 with a TV on, and
 at most 1 false wake in 8 hours of talk. `report.json` gives the computer's
 own estimate: catches on held-back clips, wakes on look-alikes, and false
 wakes per hour of speech. The phone test gives the real numbers.
+
+## How the model is picked
+
+The recipe trains four models on the same sounds (three sizes, and one
+that also learns the "one sound away" phrases as "no") and scores each on
+clips and speech the training never saw, at nine thresholds. For each
+model it takes the threshold that catches most while staying at or under
+0.5 false wakes an hour, and keeps the model that catches most. The
+report names the winner and its threshold; the app must use that
+threshold (`HeyZtListenerService.DEFAULT_THRESHOLD`).
+
+Phrases one sound away from "hey zee tee" ("hey see tea", "hey CT") are
+no longer "no" examples for three of the four models: with them the first
+models caught 9% to 31% of the phrase. The report still counts how often
+each model wakes on them.

@@ -107,7 +107,7 @@
     }
   },
   "actionByModel": "Read by the model. Check the details before you tap.",
-  "actionNotYet": "ZT Assist can't do this one yet. Questions about your apps' data and calls by name come in the next version.",
+  "actionNotYet": "ZT Assist can't answer this one yet. Today it reads ZT Notes, ZT Tasks, ZT Contacts and ZT Browser.",
   "actionGoesTo": "In {app}",
   "@actionGoesTo": {
     "placeholders": {
@@ -132,5 +132,176 @@
       }
     }
   },
-  "chatActing": "Working…"
+  "chatActing": "Working…",
+  "searchTitle": "Search your apps",
+  "searchHint": "Notes, tasks, contacts, pages",
+  "searchAll": "All",
+  "searchEmpty": "Type a few words. ZT Assist looks in the apps you switched on, on this phone only.",
+  "searchNothing": "Nothing found.",
+  "searchNeedsAccount": "Searching your apps needs a Zero-Trust account. Without one, each app keeps its data under a key of its own that ZT Assist cannot open.",
+  "searchNothingOn": "No app is switched on yet. Choose which apps ZT Assist may read.",
+  "searchChoose": "Choose apps",
+  "searchCloseInMeaning": "Close in meaning",
+  "searchFailed": "The search did not work. Check the connection and try again.",
+  "searchOpenApp": "Open {app}",
+  "@searchOpenApp": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "searchOpenPage": "Open the page",
+  "searchCall": "Call",
+  "searchText": "Text",
+  "searchCopy": "Copy",
+  "searchCopied": "Copied",
+  "searchDue": "Due {when}",
+  "@searchDue": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "searchDone": "Done",
+  "searchKindBookmark": "Bookmark",
+  "searchKindHistory": "History",
+  "searchKindReading": "Reading list",
+  "settingsSearch": "Search your apps",
+  "settingsSearchHint": "Which apps ZT Assist may read, and search by meaning",
+  "readIntro": "ZT Assist can find things in your other Zero-Trust apps and answer questions about them, like \"find my note about the lease\" or \"what's Dana's number\". It only reads: it never changes or deletes anything there. Each app is off until you switch it on. What it reads is kept encrypted on this phone, and nothing is sent anywhere.",
+  "readNotesHint": "Titles and text. Never locked, archived or deleted notes.",
+  "readTasksHint": "Tasks, their notes and due days.",
+  "readContactsHint": "Names, numbers and email addresses. Also lets \"call Dana\" find the number.",
+  "readBrowserHint": "Bookmarks, history and the reading list. Never private tabs.",
+  "readNeedsAccount": "Sign in to a Zero-Trust account to use this.",
+  "meaningTitle": "Search by meaning",
+  "meaningIntro": "Finds things by what they mean, not only by their words: \"car papers\" finds a note titled \"Vehicle licence\". It needs a search model on the phone. Still being tested in Hebrew.",
+  "meaningOff": "Off",
+  "meaningDownload": "Download ({gb} GB)",
+  "@meaningDownload": {
+    "placeholders": {
+      "gb": {
+        "type": "String"
+      }
+    }
+  },
+  "meaningDownloading": "Downloading… {percent}%",
+  "@meaningDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "meaningBuild": "Prepare the search",
+  "meaningBuilding": "Preparing… {done} of {total}",
+  "@meaningBuilding": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "meaningReady": "{done} of {total} things are ready for search by meaning.",
+  "@meaningReady": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "meaningStop": "Stop",
+  "meaningClear": "Delete what was prepared",
+  "meaningBuildHint": "Takes about a minute per thousand things and warms the phone. You can stop and continue later.",
+  "chatSearch": "Search your apps",
+  "speakAnswer": "Read aloud",
+  "speakStop": "Stop reading",
+  "speakNoEngine": "This phone has no speech engine. On GrapheneOS, install Speech Services from the App Store.",
+  "speakNoVoice": "The phone's speech engine has no voice for this language.",
+  "settingsSpeak": "Read answers aloud",
+  "settingsSpeakHint": "Says every answer with the phone's own speech engine. Nothing leaves the phone.",
+  "settingsSpeakNoHebrew": "The phone's speech engine has no Hebrew voice, so Hebrew answers stay on screen.",
+  "settingsHome": "Home model",
+  "settingsHomeHint": "Bigger models, running on your own computer.",
+  "settingsHomeOn": "On: {model}",
+  "@settingsHomeOn": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsHomePaired": "Paired, switched off",
+  "homeIntro": "A computer can run much bigger models than a phone. ZT Assist talks to yours directly over an encrypted link. Nothing goes through any server, and only this phone can use it.",
+  "homeStep1": "1. On the computer, install Ollama and get a model.",
+  "homeStep2": "2. Run ZT Assist Home there. It shows a code.",
+  "homeStep3": "3. Scan the code here.",
+  "homeGuide": "Setup guide",
+  "homeScan": "Scan the code",
+  "homePaste": "Paste the code",
+  "homePasteHint": "The line that starts with ztah1.",
+  "homePair": "Pair",
+  "homeBadCode": "This is not a ZT Assist Home code.",
+  "homeScanHint": "Point the camera at the code in the ZT Assist Home window.",
+  "homeCameraRefused": "Without the camera, paste the code instead.",
+  "homeChecking": "Checking…",
+  "homeReachable": "{runner}, {count} models",
+  "@homeReachable": {
+    "placeholders": {
+      "runner": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeUnreachable": "Not reachable right now. Until it is, the phone's own model answers.",
+  "homeRunnerDown": "The computer answers, but its model runner (Ollama) is not running.",
+  "homeRefused": "The computer did not accept this phone. Check that its clock is right, or pair again.",
+  "homeRefresh": "Check again",
+  "homeUse": "Answer with the home model",
+  "homeUseHint": "When the computer is not reachable, the phone's own model answers and the answer says so.",
+  "homeModels": "Model on the computer",
+  "homeNoModels": "No models on the computer yet. In a terminal there, run: ollama pull gemma4:e4b",
+  "homeTry": "Try it",
+  "homeTrying": "Asking the computer…",
+  "homeTryResult": "First word after {seconds} s, then about {speed} words a second.",
+  "@homeTryResult": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTryFailed": "The computer did not answer.",
+  "homeWhatGoes": "With the home model on, your chat messages go to your computer, sealed, and nowhere else. Searching your apps and requests from other apps stay on the phone.",
+  "homeUnpair": "Unpair this computer",
+  "chatAskingHome": "Asking your computer. A big model takes a while before its first word.",
+  "answerFromHome": "Home · {model}",
+  "@answerFromHome": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "answerFromPhone": "Phone",
+  "problemHomeUnreachable": "Your computer does not answer, and no model is on the phone to answer in its place.",
+  "panelHint": "Ask anything, or set a timer or an alarm. Your notes, tasks and contacts stay locked here: for those, open ZT Assist.",
+  "panelOpenApp": "Continue in ZT Assist",
+  "panelClose": "Close",
+  "settingsPanel": "Ask over any screen",
+  "settingsPanelHint": "Add the \"Ask ZT Assist\" tile to Quick Settings, or pick ZT Assist as the phone's digital assistant app. Tap to try it."
 }

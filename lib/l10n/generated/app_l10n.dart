@@ -454,7 +454,7 @@ abstract class AppL10n {
   /// No description provided for @actionNotYet.
   ///
   /// In en, this message translates to:
-  /// **'ZT Assist can\'t do this one yet. Questions about your apps\' data and calls by name come in the next version.'**
+  /// **'ZT Assist can\'t answer this one yet. Today it reads ZT Notes, ZT Tasks, ZT Contacts and ZT Browser.'**
   String get actionNotYet;
 
   /// No description provided for @actionGoesTo.
@@ -480,6 +480,540 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Working…'**
   String get chatActing;
+
+  /// No description provided for @searchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search your apps'**
+  String get searchTitle;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes, tasks, contacts, pages'**
+  String get searchHint;
+
+  /// No description provided for @searchAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get searchAll;
+
+  /// No description provided for @searchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a few words. ZT Assist looks in the apps you switched on, on this phone only.'**
+  String get searchEmpty;
+
+  /// No description provided for @searchNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found.'**
+  String get searchNothing;
+
+  /// No description provided for @searchNeedsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching your apps needs a Zero-Trust account. Without one, each app keeps its data under a key of its own that ZT Assist cannot open.'**
+  String get searchNeedsAccount;
+
+  /// No description provided for @searchNothingOn.
+  ///
+  /// In en, this message translates to:
+  /// **'No app is switched on yet. Choose which apps ZT Assist may read.'**
+  String get searchNothingOn;
+
+  /// No description provided for @searchChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose apps'**
+  String get searchChoose;
+
+  /// No description provided for @searchCloseInMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Close in meaning'**
+  String get searchCloseInMeaning;
+
+  /// No description provided for @searchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The search did not work. Check the connection and try again.'**
+  String get searchFailed;
+
+  /// No description provided for @searchOpenApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {app}'**
+  String searchOpenApp(String app);
+
+  /// No description provided for @searchOpenPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the page'**
+  String get searchOpenPage;
+
+  /// No description provided for @searchCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get searchCall;
+
+  /// No description provided for @searchText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get searchText;
+
+  /// No description provided for @searchCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get searchCopy;
+
+  /// No description provided for @searchCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get searchCopied;
+
+  /// No description provided for @searchDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {when}'**
+  String searchDue(String when);
+
+  /// No description provided for @searchDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get searchDone;
+
+  /// No description provided for @searchKindBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark'**
+  String get searchKindBookmark;
+
+  /// No description provided for @searchKindHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get searchKindHistory;
+
+  /// No description provided for @searchKindReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading list'**
+  String get searchKindReading;
+
+  /// No description provided for @settingsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search your apps'**
+  String get settingsSearch;
+
+  /// No description provided for @settingsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Which apps ZT Assist may read, and search by meaning'**
+  String get settingsSearchHint;
+
+  /// No description provided for @readIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'ZT Assist can find things in your other Zero-Trust apps and answer questions about them, like \"find my note about the lease\" or \"what\'s Dana\'s number\". It only reads: it never changes or deletes anything there. Each app is off until you switch it on. What it reads is kept encrypted on this phone, and nothing is sent anywhere.'**
+  String get readIntro;
+
+  /// No description provided for @readNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles and text. Never locked, archived or deleted notes.'**
+  String get readNotesHint;
+
+  /// No description provided for @readTasksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks, their notes and due days.'**
+  String get readTasksHint;
+
+  /// No description provided for @readContactsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Names, numbers and email addresses. Also lets \"call Dana\" find the number.'**
+  String get readContactsHint;
+
+  /// No description provided for @readBrowserHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks, history and the reading list. Never private tabs.'**
+  String get readBrowserHint;
+
+  /// No description provided for @readNeedsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to a Zero-Trust account to use this.'**
+  String get readNeedsAccount;
+
+  /// No description provided for @meaningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by meaning'**
+  String get meaningTitle;
+
+  /// No description provided for @meaningIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Finds things by what they mean, not only by their words: \"car papers\" finds a note titled \"Vehicle licence\". It needs a search model on the phone. Still being tested in Hebrew.'**
+  String get meaningIntro;
+
+  /// No description provided for @meaningOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get meaningOff;
+
+  /// No description provided for @meaningDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download ({gb} GB)'**
+  String meaningDownload(String gb);
+
+  /// No description provided for @meaningDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {percent}%'**
+  String meaningDownloading(int percent);
+
+  /// No description provided for @meaningBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare the search'**
+  String get meaningBuild;
+
+  /// No description provided for @meaningBuilding.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing… {done} of {total}'**
+  String meaningBuilding(int done, int total);
+
+  /// No description provided for @meaningReady.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} things are ready for search by meaning.'**
+  String meaningReady(int done, int total);
+
+  /// No description provided for @meaningStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get meaningStop;
+
+  /// No description provided for @meaningClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete what was prepared'**
+  String get meaningClear;
+
+  /// No description provided for @meaningBuildHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes about a minute per thousand things and warms the phone. You can stop and continue later.'**
+  String get meaningBuildHint;
+
+  /// No description provided for @chatSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search your apps'**
+  String get chatSearch;
+
+  /// No description provided for @speakAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud'**
+  String get speakAnswer;
+
+  /// No description provided for @speakStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading'**
+  String get speakStop;
+
+  /// No description provided for @speakNoEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no speech engine. On GrapheneOS, install Speech Services from the App Store.'**
+  String get speakNoEngine;
+
+  /// No description provided for @speakNoVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s speech engine has no voice for this language.'**
+  String get speakNoVoice;
+
+  /// No description provided for @settingsSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Read answers aloud'**
+  String get settingsSpeak;
+
+  /// No description provided for @settingsSpeakHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Says every answer with the phone\'s own speech engine. Nothing leaves the phone.'**
+  String get settingsSpeakHint;
+
+  /// No description provided for @settingsSpeakNoHebrew.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s speech engine has no Hebrew voice, so Hebrew answers stay on screen.'**
+  String get settingsSpeakNoHebrew;
+
+  /// No description provided for @settingsHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home model'**
+  String get settingsHome;
+
+  /// No description provided for @settingsHomeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Bigger models, running on your own computer.'**
+  String get settingsHomeHint;
+
+  /// No description provided for @settingsHomeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On: {model}'**
+  String settingsHomeOn(String model);
+
+  /// No description provided for @settingsHomePaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired, switched off'**
+  String get settingsHomePaired;
+
+  /// No description provided for @homeIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A computer can run much bigger models than a phone. ZT Assist talks to yours directly over an encrypted link. Nothing goes through any server, and only this phone can use it.'**
+  String get homeIntro;
+
+  /// No description provided for @homeStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'1. On the computer, install Ollama and get a model.'**
+  String get homeStep1;
+
+  /// No description provided for @homeStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Run ZT Assist Home there. It shows a code.'**
+  String get homeStep2;
+
+  /// No description provided for @homeStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Scan the code here.'**
+  String get homeStep3;
+
+  /// No description provided for @homeGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup guide'**
+  String get homeGuide;
+
+  /// No description provided for @homeScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code'**
+  String get homeScan;
+
+  /// No description provided for @homePaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the code'**
+  String get homePaste;
+
+  /// No description provided for @homePasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The line that starts with ztah1.'**
+  String get homePasteHint;
+
+  /// No description provided for @homePair.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair'**
+  String get homePair;
+
+  /// No description provided for @homeBadCode.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a ZT Assist Home code.'**
+  String get homeBadCode;
+
+  /// No description provided for @homeScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the code in the ZT Assist Home window.'**
+  String get homeScanHint;
+
+  /// No description provided for @homeCameraRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the camera, paste the code instead.'**
+  String get homeCameraRefused;
+
+  /// No description provided for @homeChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get homeChecking;
+
+  /// No description provided for @homeReachable.
+  ///
+  /// In en, this message translates to:
+  /// **'{runner}, {count} models'**
+  String homeReachable(String runner, int count);
+
+  /// No description provided for @homeUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reachable right now. Until it is, the phone\'s own model answers.'**
+  String get homeUnreachable;
+
+  /// No description provided for @homeRunnerDown.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer answers, but its model runner (Ollama) is not running.'**
+  String get homeRunnerDown;
+
+  /// No description provided for @homeRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer did not accept this phone. Check that its clock is right, or pair again.'**
+  String get homeRefused;
+
+  /// No description provided for @homeRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get homeRefresh;
+
+  /// No description provided for @homeUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer with the home model'**
+  String get homeUse;
+
+  /// No description provided for @homeUseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When the computer is not reachable, the phone\'s own model answers and the answer says so.'**
+  String get homeUseHint;
+
+  /// No description provided for @homeModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Model on the computer'**
+  String get homeModels;
+
+  /// No description provided for @homeNoModels.
+  ///
+  /// In en, this message translates to:
+  /// **'No models on the computer yet. In a terminal there, run: ollama pull gemma4:e4b'**
+  String get homeNoModels;
+
+  /// No description provided for @homeTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it'**
+  String get homeTry;
+
+  /// No description provided for @homeTrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking the computer…'**
+  String get homeTrying;
+
+  /// No description provided for @homeTryResult.
+  ///
+  /// In en, this message translates to:
+  /// **'First word after {seconds} s, then about {speed} words a second.'**
+  String homeTryResult(String seconds, String speed);
+
+  /// No description provided for @homeTryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer did not answer.'**
+  String get homeTryFailed;
+
+  /// No description provided for @homeWhatGoes.
+  ///
+  /// In en, this message translates to:
+  /// **'With the home model on, your chat messages go to your computer, sealed, and nowhere else. Searching your apps and requests from other apps stay on the phone.'**
+  String get homeWhatGoes;
+
+  /// No description provided for @homeUnpair.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpair this computer'**
+  String get homeUnpair;
+
+  /// No description provided for @chatAskingHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking your computer. A big model takes a while before its first word.'**
+  String get chatAskingHome;
+
+  /// No description provided for @answerFromHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home · {model}'**
+  String answerFromHome(String model);
+
+  /// No description provided for @answerFromPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get answerFromPhone;
+
+  /// No description provided for @problemHomeUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your computer does not answer, and no model is on the phone to answer in its place.'**
+  String get problemHomeUnreachable;
+
+  /// No description provided for @panelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask anything, or set a timer or an alarm. Your notes, tasks and contacts stay locked here: for those, open ZT Assist.'**
+  String get panelHint;
+
+  /// No description provided for @panelOpenApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in ZT Assist'**
+  String get panelOpenApp;
+
+  /// No description provided for @panelClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get panelClose;
+
+  /// No description provided for @settingsPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask over any screen'**
+  String get settingsPanel;
+
+  /// No description provided for @settingsPanelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the \"Ask ZT Assist\" tile to Quick Settings, or pick ZT Assist as the phone\'s digital assistant app. Tap to try it.'**
+  String get settingsPanelHint;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

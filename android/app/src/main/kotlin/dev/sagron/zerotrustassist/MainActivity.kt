@@ -2,6 +2,7 @@ package dev.sagron.zerotrustassist
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Debug
@@ -16,12 +17,33 @@ import kotlin.concurrent.thread
 // unlocks the app needs a fragment activity.
 class MainActivity : FlutterFragmentActivity() {
     private var heyZt: HeyZtChannel? = null
+    private var speech: SpeechChannel? = null
+    private var panel: MethodChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         actions(flutterEngine)
         // The "Hey ZT" listener test: see HeyZtChannel.
         heyZt = HeyZtChannel(this, flutterEngine)
+        // Answers read aloud: see SpeechChannel.
+        speech = SpeechChannel(this, flutterEngine)
+        // The panel over other apps: opened from Settings, and the place a
+        // conversation started there is picked up (see PanelActivity).
+        panel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zt_assist/panel").also {
+            it.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "show" -> {
+                        startActivity(Intent(this, PanelActivity::class.java))
+                        result.success(null)
+                    }
+                    "take" -> {
+                        result.success(PanelHandOff.pending)
+                        PanelHandOff.pending = null
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
         // What the phone test records next to its speed numbers: which phone,
         // how much memory, how hot, how much battery. Read by
         // lib/lab/device_info.dart.
@@ -52,6 +74,19 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Already running when the panel handed a conversation over.
+        if (intent.getBooleanExtra(PanelHandOff.EXTRA_FROM_PANEL, false)) {
+            panel?.invokeMethod("arrived", null)
+        }
+    }
+
+    override fun onDestroy() {
+        speech?.shutdown()
+        super.onDestroy()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

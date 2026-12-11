@@ -1,0 +1,17 @@
+name: zt_assist_home
+description: "ZT Assist Home: lets ZT Assist on a phone use a model running on the user's own computer, over an encrypted link."
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.10.7
+
+dependencies:
+  zt_home_link:
+    path: ../packages/zt_home_link
+  # Draws the pairing QR code in the terminal.
+  qr: ^3.0.2
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0

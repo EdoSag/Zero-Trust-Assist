@@ -1,7 +1,7 @@
 name: zerotrust_assist
 description: "Zero-Trust Assist: a private AI assistant that runs on your phone."
 publish_to: none
-version: 0.3.4+8
+version: 0.8.0+13
 
 environment:
   sdk: ^3.10.7
@@ -43,6 +43,12 @@ dependencies:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_actions
       ref: c1aafc081be6947a727c91726ad5e03f25193e30  # v1.3.0
+  # The sealed link to ZT Assist Home, the program on the user's own
+  # computer (see home/). Shared with it, so both sides speak the same.
+  zt_home_link:
+    path: packages/zt_home_link
+  # Scans the pairing code of ZT Assist Home. The suite's scanner.
+  qr_code_scanner_plus: ">=2.1.2 <2.2.0"
   flutter_riverpod: ^3.5.0
   supabase_flutter: ^2.9.0
   # Reset links from account emails (IncomingLinks).
@@ -62,6 +68,10 @@ dependencies:
   share_plus: ^13.3.1
 
 dev_dependencies:
+  # The laptop side of the home model, so a test runs the real phone
+  # client against the real program.
+  zt_assist_home:
+    path: home
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0

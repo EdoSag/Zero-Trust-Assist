@@ -6,6 +6,11 @@
          part of that encrypted sync. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- Only to scan the pairing code of ZT Assist Home (the home model).
+         Asked for when the scanner opens; pasting the code needs none. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <!-- "Hey ZT": the listener hears the microphone on the phone while it
          runs, scores each 80 ms and drops it. Nothing is recorded or sent.
          Android shows a notification the whole time (a foreground service),
@@ -55,6 +60,43 @@
                 <data android:scheme="https" android:host="zerotrust.bz" android:pathPrefix="/auth/assist/"/>
             </intent-filter>
         </activity>
+        <!-- ZT Assist as a panel over whatever is on screen (PanelActivity).
+             A see-through window in a task of its own, kept out of the
+             recent apps. Open to other apps only as the phone's assistant
+             (ACTION_ASSIST); it takes nothing from the intent that opens
+             it, and never opens the account's vault. -->
+        <activity
+            android:name=".PanelActivity"
+            android:exported="true"
+            android:label="@string/panel_label"
+            android:theme="@style/PanelTheme"
+            android:launchMode="singleTask"
+            android:taskAffinity="dev.sagron.zerotrustassist.panel"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/PanelTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <!-- The "Ask ZT Assist" tile in Quick Settings. Only the system may
+             bind it. -->
+        <service
+            android:name=".PanelTileService"
+            android:exported="true"
+            android:label="@string/panel_label"
+            android:icon="@drawable/ic_tile_assist"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
         <!-- Answers the other Zero-Trust apps (a summary of a note, a
              correction). Open to bind, but every message is checked: only
              apps signed with the same key as this one are answered (see
@@ -123,6 +165,12 @@
         <package android:name="dev.sagron.zerotrustprivacy"/>
         <package android:name="dev.sagron.zerotrustmessages"/>
         <package android:name="dev.sagron.zerotrustdoctor"/>
+        <!-- The phone's speech engine, which reads answers aloud when the
+             user switches that on. Android 11+ only shows an app the
+             engines it names this way. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
         <!-- Opening the privacy policy, terms and support pages. -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>

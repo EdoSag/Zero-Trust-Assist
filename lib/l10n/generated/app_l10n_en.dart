@@ -216,7 +216,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get actionNotYet =>
-      'ZT Assist can\'t do this one yet. Questions about your apps\' data and calls by name come in the next version.';
+      'ZT Assist can\'t answer this one yet. Today it reads ZT Notes, ZT Tasks, ZT Contacts and ZT Browser.';
 
   @override
   String actionGoesTo(String app) {
@@ -235,4 +235,318 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get chatActing => 'Working…';
+
+  @override
+  String get searchTitle => 'Search your apps';
+
+  @override
+  String get searchHint => 'Notes, tasks, contacts, pages';
+
+  @override
+  String get searchAll => 'All';
+
+  @override
+  String get searchEmpty =>
+      'Type a few words. ZT Assist looks in the apps you switched on, on this phone only.';
+
+  @override
+  String get searchNothing => 'Nothing found.';
+
+  @override
+  String get searchNeedsAccount =>
+      'Searching your apps needs a Zero-Trust account. Without one, each app keeps its data under a key of its own that ZT Assist cannot open.';
+
+  @override
+  String get searchNothingOn =>
+      'No app is switched on yet. Choose which apps ZT Assist may read.';
+
+  @override
+  String get searchChoose => 'Choose apps';
+
+  @override
+  String get searchCloseInMeaning => 'Close in meaning';
+
+  @override
+  String get searchFailed =>
+      'The search did not work. Check the connection and try again.';
+
+  @override
+  String searchOpenApp(String app) {
+    return 'Open $app';
+  }
+
+  @override
+  String get searchOpenPage => 'Open the page';
+
+  @override
+  String get searchCall => 'Call';
+
+  @override
+  String get searchText => 'Text';
+
+  @override
+  String get searchCopy => 'Copy';
+
+  @override
+  String get searchCopied => 'Copied';
+
+  @override
+  String searchDue(String when) {
+    return 'Due $when';
+  }
+
+  @override
+  String get searchDone => 'Done';
+
+  @override
+  String get searchKindBookmark => 'Bookmark';
+
+  @override
+  String get searchKindHistory => 'History';
+
+  @override
+  String get searchKindReading => 'Reading list';
+
+  @override
+  String get settingsSearch => 'Search your apps';
+
+  @override
+  String get settingsSearchHint =>
+      'Which apps ZT Assist may read, and search by meaning';
+
+  @override
+  String get readIntro =>
+      'ZT Assist can find things in your other Zero-Trust apps and answer questions about them, like \"find my note about the lease\" or \"what\'s Dana\'s number\". It only reads: it never changes or deletes anything there. Each app is off until you switch it on. What it reads is kept encrypted on this phone, and nothing is sent anywhere.';
+
+  @override
+  String get readNotesHint =>
+      'Titles and text. Never locked, archived or deleted notes.';
+
+  @override
+  String get readTasksHint => 'Tasks, their notes and due days.';
+
+  @override
+  String get readContactsHint =>
+      'Names, numbers and email addresses. Also lets \"call Dana\" find the number.';
+
+  @override
+  String get readBrowserHint =>
+      'Bookmarks, history and the reading list. Never private tabs.';
+
+  @override
+  String get readNeedsAccount => 'Sign in to a Zero-Trust account to use this.';
+
+  @override
+  String get meaningTitle => 'Search by meaning';
+
+  @override
+  String get meaningIntro =>
+      'Finds things by what they mean, not only by their words: \"car papers\" finds a note titled \"Vehicle licence\". It needs a search model on the phone. Still being tested in Hebrew.';
+
+  @override
+  String get meaningOff => 'Off';
+
+  @override
+  String meaningDownload(String gb) {
+    return 'Download ($gb GB)';
+  }
+
+  @override
+  String meaningDownloading(int percent) {
+    return 'Downloading… $percent%';
+  }
+
+  @override
+  String get meaningBuild => 'Prepare the search';
+
+  @override
+  String meaningBuilding(int done, int total) {
+    return 'Preparing… $done of $total';
+  }
+
+  @override
+  String meaningReady(int done, int total) {
+    return '$done of $total things are ready for search by meaning.';
+  }
+
+  @override
+  String get meaningStop => 'Stop';
+
+  @override
+  String get meaningClear => 'Delete what was prepared';
+
+  @override
+  String get meaningBuildHint =>
+      'Takes about a minute per thousand things and warms the phone. You can stop and continue later.';
+
+  @override
+  String get chatSearch => 'Search your apps';
+
+  @override
+  String get speakAnswer => 'Read aloud';
+
+  @override
+  String get speakStop => 'Stop reading';
+
+  @override
+  String get speakNoEngine =>
+      'This phone has no speech engine. On GrapheneOS, install Speech Services from the App Store.';
+
+  @override
+  String get speakNoVoice =>
+      'The phone\'s speech engine has no voice for this language.';
+
+  @override
+  String get settingsSpeak => 'Read answers aloud';
+
+  @override
+  String get settingsSpeakHint =>
+      'Says every answer with the phone\'s own speech engine. Nothing leaves the phone.';
+
+  @override
+  String get settingsSpeakNoHebrew =>
+      'The phone\'s speech engine has no Hebrew voice, so Hebrew answers stay on screen.';
+
+  @override
+  String get settingsHome => 'Home model';
+
+  @override
+  String get settingsHomeHint => 'Bigger models, running on your own computer.';
+
+  @override
+  String settingsHomeOn(String model) {
+    return 'On: $model';
+  }
+
+  @override
+  String get settingsHomePaired => 'Paired, switched off';
+
+  @override
+  String get homeIntro =>
+      'A computer can run much bigger models than a phone. ZT Assist talks to yours directly over an encrypted link. Nothing goes through any server, and only this phone can use it.';
+
+  @override
+  String get homeStep1 => '1. On the computer, install Ollama and get a model.';
+
+  @override
+  String get homeStep2 => '2. Run ZT Assist Home there. It shows a code.';
+
+  @override
+  String get homeStep3 => '3. Scan the code here.';
+
+  @override
+  String get homeGuide => 'Setup guide';
+
+  @override
+  String get homeScan => 'Scan the code';
+
+  @override
+  String get homePaste => 'Paste the code';
+
+  @override
+  String get homePasteHint => 'The line that starts with ztah1.';
+
+  @override
+  String get homePair => 'Pair';
+
+  @override
+  String get homeBadCode => 'This is not a ZT Assist Home code.';
+
+  @override
+  String get homeScanHint =>
+      'Point the camera at the code in the ZT Assist Home window.';
+
+  @override
+  String get homeCameraRefused => 'Without the camera, paste the code instead.';
+
+  @override
+  String get homeChecking => 'Checking…';
+
+  @override
+  String homeReachable(String runner, int count) {
+    return '$runner, $count models';
+  }
+
+  @override
+  String get homeUnreachable =>
+      'Not reachable right now. Until it is, the phone\'s own model answers.';
+
+  @override
+  String get homeRunnerDown =>
+      'The computer answers, but its model runner (Ollama) is not running.';
+
+  @override
+  String get homeRefused =>
+      'The computer did not accept this phone. Check that its clock is right, or pair again.';
+
+  @override
+  String get homeRefresh => 'Check again';
+
+  @override
+  String get homeUse => 'Answer with the home model';
+
+  @override
+  String get homeUseHint =>
+      'When the computer is not reachable, the phone\'s own model answers and the answer says so.';
+
+  @override
+  String get homeModels => 'Model on the computer';
+
+  @override
+  String get homeNoModels =>
+      'No models on the computer yet. In a terminal there, run: ollama pull gemma4:e4b';
+
+  @override
+  String get homeTry => 'Try it';
+
+  @override
+  String get homeTrying => 'Asking the computer…';
+
+  @override
+  String homeTryResult(String seconds, String speed) {
+    return 'First word after $seconds s, then about $speed words a second.';
+  }
+
+  @override
+  String get homeTryFailed => 'The computer did not answer.';
+
+  @override
+  String get homeWhatGoes =>
+      'With the home model on, your chat messages go to your computer, sealed, and nowhere else. Searching your apps and requests from other apps stay on the phone.';
+
+  @override
+  String get homeUnpair => 'Unpair this computer';
+
+  @override
+  String get chatAskingHome =>
+      'Asking your computer. A big model takes a while before its first word.';
+
+  @override
+  String answerFromHome(String model) {
+    return 'Home · $model';
+  }
+
+  @override
+  String get answerFromPhone => 'Phone';
+
+  @override
+  String get problemHomeUnreachable =>
+      'Your computer does not answer, and no model is on the phone to answer in its place.';
+
+  @override
+  String get panelHint =>
+      'Ask anything, or set a timer or an alarm. Your notes, tasks and contacts stay locked here: for those, open ZT Assist.';
+
+  @override
+  String get panelOpenApp => 'Continue in ZT Assist';
+
+  @override
+  String get panelClose => 'Close';
+
+  @override
+  String get settingsPanel => 'Ask over any screen';
+
+  @override
+  String get settingsPanelHint =>
+      'Add the \"Ask ZT Assist\" tile to Quick Settings, or pick ZT Assist as the phone\'s digital assistant app. Tap to try it.';
 }

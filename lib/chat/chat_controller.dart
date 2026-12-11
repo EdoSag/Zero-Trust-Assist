@@ -12,12 +12,20 @@ import '../actions/plan.dart';
 import '../actions/rules.dart';
 import '../actions/words.dart' show mostlyHebrew;
 import '../app/assist_settings.dart';
+import '../engine/assist_engine.dart';
+import '../home/home_model.dart';
 import '../lab/model_store.dart';
 import '../models/assist_models.dart';
+import '../reader/meaning_index.dart';
 import 'assistant.dart';
 import 'chat_store.dart';
 import 'conversation.dart';
 import 'prompt.dart';
+
+/// True in the panel over other apps: it runs without the account's keys,
+/// so nothing is saved, nothing of the user's apps is read, and the app's
+/// lock has nothing to do with it.
+final panelModeProvider = Provider<bool>((ref) => false);
 
 /// What the assistant is doing for the open conversation.
 enum ChatPhase {
@@ -47,6 +55,10 @@ enum ChatProblem {
 
   /// The conversation could not be saved.
   saveFailed,
+
+  /// The home model is switched on, the computer does not answer, and no
+  /// model is on the phone to answer in its place.
+  homeUnreachable,
 }
 
 class ChatState {
@@ -57,6 +69,7 @@ class ChatState {
     this.problem,
     this.problemDetail,
     this.action,
+    this.home = false,
   });
 
   /// The open conversation, or null for a new one nothing was written in.
@@ -72,6 +85,9 @@ class ChatState {
 
   /// An action read from the last message, waiting for "Do it" or Cancel.
   final ActionPlan? action;
+
+  /// The answer being written comes from the user's own computer.
+  final bool home;
 
   bool get busy => phase != ChatPhase.idle;
 
@@ -93,10 +109,13 @@ class ChatController extends Notifier<ChatState> {
 
   @override
   ChatState build() {
+    // The panel never opens the vault, so it has no lock to follow.
+    if (ref.read(panelModeProvider)) return const ChatState();
     // A locked app shows nothing, and the model's memory is given back.
     ref.listen(vaultControllerProvider, (_, VaultState next) {
       if (next is VaultLocked) {
         _replace(const ChatState());
+        ref.read(homeModelProvider).cancel();
         unawaited(ref.read(assistantProvider).unload());
       }
     });
@@ -104,7 +123,10 @@ class ChatController extends Notifier<ChatState> {
   }
 
   void _replace(ChatState next) {
-    if (state.busy) ref.read(assistantProvider).cancel();
+    if (state.busy) {
+      ref.read(assistantProvider).cancel();
+      ref.read(homeModelProvider).cancel();
+    }
     _generation++;
     state = next;
   }
@@ -121,6 +143,7 @@ class ChatController extends Notifier<ChatState> {
     if (!state.busy) return;
     _stopRequested = true;
     ref.read(assistantProvider).cancel();
+    ref.read(homeModelProvider).cancel();
   }
 
   void clearProblem() {
@@ -180,13 +203,22 @@ class ChatController extends Notifier<ChatState> {
     final generation = ++_generation;
     state = ChatState(conversation: conversation, action: plan);
     final saved = await _save(conversation);
-    if (generation != _generation || saved) return;
-    state = ChatState(
-      conversation: conversation,
-      action: plan,
-      problem: ChatProblem.saveFailed,
-    );
+    if (generation != _generation) return;
+    if (!saved) {
+      state = ChatState(
+        conversation: conversation,
+        action: plan,
+        problem: ChatProblem.saveFailed,
+      );
+      return;
+    }
+    if (_isQuestion(plan)) await runAction();
   }
+
+  /// A question about the user's apps changes nothing, so it is answered
+  /// at once, without a "Do it" tap.
+  static bool _isQuestion(ActionPlan plan) =>
+      plan.spec.route == ZtActionRoute.read && plan.complete;
 
   /// Carries out the action on the card and says how it went.
   Future<void> runAction() async {
@@ -195,11 +227,17 @@ class ChatController extends Notifier<ChatState> {
     if (plan == null || conversation == null || state.busy) return;
     final generation = ++_generation;
     state = ChatState(conversation: conversation, phase: ChatPhase.acting);
-    final result = await ref.read(actionRunnerProvider).run(plan);
+    final result = await ref
+        .read(actionRunnerProvider)
+        .run(plan, hebrew: _hebrew(conversation));
     if (generation != _generation) return;
     await _say(
       conversation,
-      outcomeLine(plan, result, hebrew: _hebrew(conversation)),
+      // The panel cannot read the user's apps: it says where that works.
+      ref.read(panelModeProvider) &&
+              result.outcome == ActionOutcome.needsReading
+          ? needsAppLine(hebrew: _hebrew(conversation))
+          : outcomeLine(plan, result, hebrew: _hebrew(conversation)),
     );
   }
 
@@ -241,7 +279,14 @@ class ChatController extends Notifier<ChatState> {
       return;
     }
     final path = await _modelPath();
-    if (path == null) {
+    final homeModel = ref.read(homeModelProvider);
+    var wantsHome = false;
+    try {
+      wantsHome = (await ref.read(homeSettingsProvider.future)).ready;
+    } on Object {
+      // Unreadable settings: the phone answers.
+    }
+    if (path == null && !wantsHome) {
       state = ChatState(
         conversation: state.conversation,
         problem: ChatProblem.modelMissing,
@@ -271,7 +316,35 @@ class ChatController extends Notifier<ChatState> {
     var saved = await _save(conversation);
     if (generation != _generation) return;
 
+    // The user's own computer answers when it is set up and reachable;
+    // otherwise the phone's model does, and says so on the answer.
+    final home = wantsHome ? await homeModel.ready() : null;
+    if (generation != _generation) return;
+    if (home == null && path == null) {
+      state = ChatState(
+        conversation: conversation,
+        problem: ChatProblem.homeUnreachable,
+      );
+      return;
+    }
+    final viaHome = home != null;
+
     final assistant = ref.read(assistantProvider);
+    Stream<AssistChunk> write(
+      List<AssistMessage> messages, {
+      required int maxTokens,
+      double temperature = 0.7,
+    }) => viaHome
+        ? homeModel.answer(
+            messages,
+            maxTokens: maxTokens,
+            temperature: temperature,
+          )
+        : assistant.answer(
+            messages,
+            maxTokens: maxTokens,
+            temperature: temperature,
+          );
     final device = ref.read(deviceInfoProvider);
     // An answer can take a minute; the screen must not switch off and lock
     // the app in the middle of it.
@@ -280,9 +353,17 @@ class ChatController extends Notifier<ChatState> {
     ChatProblem? problem;
     String? detail;
     try {
-      var loaded = false;
+      var loaded = viaHome;
       try {
-        loaded = await assistant.ensureLoaded(path, contextSize: contextTokens);
+        if (!viaHome) {
+          // The search model gives its memory back first: two models at
+          // once is more than most phones have.
+          await ref.read(meaningIndexProvider).unload();
+          loaded = await assistant.ensureLoaded(
+            path!,
+            contextSize: contextTokens,
+          );
+        }
       } on Object catch (error) {
         problem = ChatProblem.loadFailed;
         detail = error.toString();
@@ -298,6 +379,7 @@ class ChatController extends Notifier<ChatState> {
         state = ChatState(
           conversation: _named(conversation),
           phase: ChatPhase.answering,
+          home: viaHome,
         );
         ActionPlan? planned;
         try {
@@ -305,10 +387,12 @@ class ChatController extends Notifier<ChatState> {
             message,
             DateTime.now(),
             actions: ZtActionCatalog.all,
-            generate: (messages, maxTokens) => assistant
-                .answer(messages, maxTokens: maxTokens, temperature: 0)
-                .map((piece) => piece.text),
-            stop: assistant.cancel,
+            generate: (messages, maxTokens) => write(
+              messages,
+              maxTokens: maxTokens,
+              temperature: 0,
+            ).map((piece) => piece.text),
+            stop: viaHome ? homeModel.cancel : assistant.cancel,
           );
         } on Object {
           // The chat answer below still comes.
@@ -318,6 +402,7 @@ class ChatController extends Notifier<ChatState> {
             conversation: _named(conversation),
             action: planned,
           );
+          if (_isQuestion(planned)) await runAction();
           return;
         }
       }
@@ -325,9 +410,10 @@ class ChatController extends Notifier<ChatState> {
         state = ChatState(
           conversation: _named(conversation),
           phase: ChatPhase.answering,
+          home: viaHome,
         );
         try {
-          final pieces = assistant.answer(
+          final pieces = write(
             buildPrompt(conversation, DateTime.now()),
             maxTokens: answerTokens,
           );
@@ -339,7 +425,9 @@ class ChatController extends Notifier<ChatState> {
             final now = DateTime.now();
             if (now.difference(touched) >= const Duration(seconds: 5)) {
               touched = now;
-              ref.read(vaultControllerProvider.notifier).touch();
+              if (!ref.read(panelModeProvider)) {
+                ref.read(vaultControllerProvider.notifier).touch();
+              }
             }
             if (piece.text.isEmpty) continue;
             answer.write(piece.text);
@@ -347,6 +435,7 @@ class ChatController extends Notifier<ChatState> {
               conversation: _named(conversation),
               phase: ChatPhase.answering,
               partial: answer.toString(),
+              home: viaHome,
             );
           }
         } on Object catch (error) {
@@ -370,6 +459,7 @@ class ChatController extends Notifier<ChatState> {
           text: written,
           at: DateTime.now(),
           stopped: _stopRequested || problem != null,
+          home: home,
         ),
       );
       saved = await _save(conversation) && saved;
