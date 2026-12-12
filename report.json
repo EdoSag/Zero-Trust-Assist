@@ -1,0 +1,376 @@
+{
+  "winner": "w64",
+  "threshold": 0.9,
+  "caught_test_phrases": 0.0876,
+  "woke_on_look_alikes": 0.006,
+  "false_wakes_per_hour": 3.37,
+  "variants": {
+    "w32": {
+      "picked": {
+        "threshold": 0.9,
+        "caught": 0.0598,
+        "woke_on_look_alikes": 0.001,
+        "woke_on_near_alikes": 0.0615,
+        "false_wakes": 7,
+        "false_wakes_per_hour": 2.621
+      },
+      "thresholds": [
+        {
+          "threshold": 0.1,
+          "caught": 0.1325,
+          "woke_on_look_alikes": 0.004,
+          "woke_on_near_alikes": 0.1458,
+          "false_wakes": 40,
+          "false_wakes_per_hour": 14.977
+        },
+        {
+          "threshold": 0.2,
+          "caught": 0.1215,
+          "woke_on_look_alikes": 0.004,
+          "woke_on_near_alikes": 0.131,
+          "false_wakes": 32,
+          "false_wakes_per_hour": 11.982
+        },
+        {
+          "threshold": 0.3,
+          "caught": 0.1145,
+          "woke_on_look_alikes": 0.004,
+          "woke_on_near_alikes": 0.124,
+          "false_wakes": 26,
+          "false_wakes_per_hour": 9.735
+        },
+        {
+          "threshold": 0.4,
+          "caught": 0.1076,
+          "woke_on_look_alikes": 0.004,
+          "woke_on_near_alikes": 0.1181,
+          "false_wakes": 22,
+          "false_wakes_per_hour": 8.237
+        },
+        {
+          "threshold": 0.5,
+          "caught": 0.1036,
+          "woke_on_look_alikes": 0.004,
+          "woke_on_near_alikes": 0.1081,
+          "false_wakes": 21,
+          "false_wakes_per_hour": 7.863
+        },
+        {
+          "threshold": 0.6,
+          "caught": 0.0946,
+          "woke_on_look_alikes": 0.003,
+          "woke_on_near_alikes": 0.1022,
+          "false_wakes": 17,
+          "false_wakes_per_hour": 6.365
+        },
+        {
+          "threshold": 0.7,
+          "caught": 0.0896,
+          "woke_on_look_alikes": 0.002,
+          "woke_on_near_alikes": 0.0962,
+          "false_wakes": 15,
+          "false_wakes_per_hour": 5.616
+        },
+        {
+          "threshold": 0.8,
+          "caught": 0.0757,
+          "woke_on_look_alikes": 0.001,
+          "woke_on_near_alikes": 0.0823,
+          "false_wakes": 12,
+          "false_wakes_per_hour": 4.493
+        },
+        {
+          "threshold": 0.9,
+          "caught": 0.0598,
+          "woke_on_look_alikes": 0.001,
+          "woke_on_near_alikes": 0.0615,
+          "false_wakes": 7,
+          "false_wakes_per_hour": 2.621
+        }
+      ],
+      "speech_hours": 2.67,
+      "frames": 16,
+      "bytes": 205430
+    },
+    "w64": {
+      "picked": {
+        "threshold": 0.9,
+        "caught": 0.0876,
+        "woke_on_look_alikes": 0.006,
+        "woke_on_near_alikes": 0.1032,
+        "false_wakes": 9,
+        "false_wakes_per_hour": 3.37
+      },
+      "thresholds": [
+        {
+          "threshold": 0.1,
+          "caught": 0.2032,
+          "woke_on_look_alikes": 0.0327,
+          "woke_on_near_alikes": 0.2133,
+          "false_wakes": 66,
+          "false_wakes_per_hour": 24.712
+        },
+        {
+          "threshold": 0.2,
+          "caught": 0.1793,
+          "woke_on_look_alikes": 0.0228,
+          "woke_on_near_alikes": 0.1855,
+          "false_wakes": 56,
+          "false_wakes_per_hour": 20.968
+        },
+        {
+          "threshold": 0.3,
+          "caught": 0.1683,
+          "woke_on_look_alikes": 0.0208,
+          "woke_on_near_alikes": 0.1746,
+          "false_wakes": 45,
+          "false_wakes_per_hour": 16.849
+        },
+        {
+          "threshold": 0.4,
+          "caught": 0.1574,
+          "woke_on_look_alikes": 0.0198,
+          "woke_on_near_alikes": 0.1657,
+          "false_wakes": 38,
+          "false_wakes_per_hour": 14.228
+        },
+        {
+          "threshold": 0.5,
+          "caught": 0.1494,
+          "woke_on_look_alikes": 0.0149,
+          "woke_on_near_alikes": 0.1538,
+          "false_wakes": 29,
+          "false_wakes_per_hour": 10.858
+        },
+        {
+          "threshold": 0.6,
+          "caught": 0.1375,
+          "woke_on_look_alikes": 0.0109,
+          "woke_on_near_alikes": 0.1419,
+          "false_wakes": 19,
+          "false_wakes_per_hour": 7.114
+        },
+        {
+          "threshold": 0.7,
+          "caught": 0.1295,
+          "woke_on_look_alikes": 0.0099,
+          "woke_on_near_alikes": 0.128,
+          "false_wakes": 18,
+          "false_wakes_per_hour": 6.74
+        },
+        {
+          "threshold": 0.8,
+          "caught": 0.1096,
+          "woke_on_look_alikes": 0.0079,
+          "woke_on_near_alikes": 0.123,
+          "false_wakes": 16,
+          "false_wakes_per_hour": 5.991
+        },
+        {
+          "threshold": 0.9,
+          "caught": 0.0876,
+          "woke_on_look_alikes": 0.006,
+          "woke_on_near_alikes": 0.1032,
+          "false_wakes": 9,
+          "false_wakes_per_hour": 3.37
+        }
+      ],
+      "speech_hours": 2.67,
+      "frames": 16,
+      "bytes": 415224
+    },
+    "w128": {
+      "picked": {
+        "threshold": 0.9,
+        "caught": 0.0876,
+        "woke_on_look_alikes": 0.0109,
+        "woke_on_near_alikes": 0.128,
+        "false_wakes": 13,
+        "false_wakes_per_hour": 4.868
+      },
+      "thresholds": [
+        {
+          "threshold": 0.1,
+          "caught": 0.1912,
+          "woke_on_look_alikes": 0.0417,
+          "woke_on_near_alikes": 0.2153,
+          "false_wakes": 74,
+          "false_wakes_per_hour": 27.707
+        },
+        {
+          "threshold": 0.2,
+          "caught": 0.1663,
+          "woke_on_look_alikes": 0.0377,
+          "woke_on_near_alikes": 0.1925,
+          "false_wakes": 50,
+          "false_wakes_per_hour": 18.721
+        },
+        {
+          "threshold": 0.3,
+          "caught": 0.1494,
+          "woke_on_look_alikes": 0.0347,
+          "woke_on_near_alikes": 0.1756,
+          "false_wakes": 39,
+          "false_wakes_per_hour": 14.603
+        },
+        {
+          "threshold": 0.4,
+          "caught": 0.1384,
+          "woke_on_look_alikes": 0.0308,
+          "woke_on_near_alikes": 0.1667,
+          "false_wakes": 34,
+          "false_wakes_per_hour": 12.73
+        },
+        {
+          "threshold": 0.5,
+          "caught": 0.1325,
+          "woke_on_look_alikes": 0.0278,
+          "woke_on_near_alikes": 0.1607,
+          "false_wakes": 30,
+          "false_wakes_per_hour": 11.233
+        },
+        {
+          "threshold": 0.6,
+          "caught": 0.1205,
+          "woke_on_look_alikes": 0.0238,
+          "woke_on_near_alikes": 0.1548,
+          "false_wakes": 29,
+          "false_wakes_per_hour": 10.858
+        },
+        {
+          "threshold": 0.7,
+          "caught": 0.1145,
+          "woke_on_look_alikes": 0.0208,
+          "woke_on_near_alikes": 0.1508,
+          "false_wakes": 25,
+          "false_wakes_per_hour": 9.361
+        },
+        {
+          "threshold": 0.8,
+          "caught": 0.1026,
+          "woke_on_look_alikes": 0.0139,
+          "woke_on_near_alikes": 0.1409,
+          "false_wakes": 19,
+          "false_wakes_per_hour": 7.114
+        },
+        {
+          "threshold": 0.9,
+          "caught": 0.0876,
+          "woke_on_look_alikes": 0.0109,
+          "woke_on_near_alikes": 0.128,
+          "false_wakes": 13,
+          "false_wakes_per_hour": 4.868
+        }
+      ],
+      "speech_hours": 2.67,
+      "frames": 16,
+      "bytes": 859394
+    },
+    "w64-near": {
+      "picked": {
+        "threshold": 0.9,
+        "caught": 0.0598,
+        "woke_on_look_alikes": 0.002,
+        "woke_on_near_alikes": 0.0585,
+        "false_wakes": 13,
+        "false_wakes_per_hour": 4.868
+      },
+      "thresholds": [
+        {
+          "threshold": 0.1,
+          "caught": 0.1275,
+          "woke_on_look_alikes": 0.0099,
+          "woke_on_near_alikes": 0.1458,
+          "false_wakes": 62,
+          "false_wakes_per_hour": 23.214
+        },
+        {
+          "threshold": 0.2,
+          "caught": 0.1145,
+          "woke_on_look_alikes": 0.006,
+          "woke_on_near_alikes": 0.131,
+          "false_wakes": 46,
+          "false_wakes_per_hour": 17.223
+        },
+        {
+          "threshold": 0.3,
+          "caught": 0.1046,
+          "woke_on_look_alikes": 0.006,
+          "woke_on_near_alikes": 0.1161,
+          "false_wakes": 41,
+          "false_wakes_per_hour": 15.351
+        },
+        {
+          "threshold": 0.4,
+          "caught": 0.0966,
+          "woke_on_look_alikes": 0.005,
+          "woke_on_near_alikes": 0.1022,
+          "false_wakes": 34,
+          "false_wakes_per_hour": 12.73
+        },
+        {
+          "threshold": 0.5,
+          "caught": 0.0867,
+          "woke_on_look_alikes": 0.005,
+          "woke_on_near_alikes": 0.0962,
+          "false_wakes": 31,
+          "false_wakes_per_hour": 11.607
+        },
+        {
+          "threshold": 0.6,
+          "caught": 0.0797,
+          "woke_on_look_alikes": 0.005,
+          "woke_on_near_alikes": 0.0893,
+          "false_wakes": 29,
+          "false_wakes_per_hour": 10.858
+        },
+        {
+          "threshold": 0.7,
+          "caught": 0.0757,
+          "woke_on_look_alikes": 0.004,
+          "woke_on_near_alikes": 0.0823,
+          "false_wakes": 23,
+          "false_wakes_per_hour": 8.612
+        },
+        {
+          "threshold": 0.8,
+          "caught": 0.0737,
+          "woke_on_look_alikes": 0.002,
+          "woke_on_near_alikes": 0.0714,
+          "false_wakes": 15,
+          "false_wakes_per_hour": 5.616
+        },
+        {
+          "threshold": 0.9,
+          "caught": 0.0598,
+          "woke_on_look_alikes": 0.002,
+          "woke_on_near_alikes": 0.0585,
+          "false_wakes": 13,
+          "false_wakes_per_hour": 4.868
+        }
+      ],
+      "speech_hours": 2.67,
+      "frames": 16,
+      "bytes": 415224
+    }
+  },
+  "size": "full",
+  "clip_samples": 32000,
+  "seconds": {
+    "inputs": 3675.9,
+    "voices": 2655.0,
+    "features": 5369.6,
+    "training w32": 277.6,
+    "training w64": 320.4,
+    "training w128": 441.4,
+    "training w64-near": 325.1
+  },
+  "phrases": [
+    "hey zee tee",
+    "hey z t",
+    "hey zeetee",
+    "hey zee-tee"
+  ],
+  "look_alikes": 42,
+  "near_alikes": 16
+}
