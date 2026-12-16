@@ -158,7 +158,7 @@ class MeaningIndex {
   void stop() => _stop = true;
 
   Future<ZtLocalStore?> _open() async {
-    final unlocked = ref.read(readKeysProvider)[ReadKeys.own];
+    final unlocked = ref.read(readKeysProvider)[assistOwnKey];
     final userId = ref.read(accountServiceProvider).currentUserId;
     if (unlocked == null || userId == null) return null;
     final key = Uint8List.fromList(unlocked);

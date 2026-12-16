@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
 import 'package:zt_actions/zt_actions.dart';
+import 'package:zt_quick_add/zt_quick_add.dart' show mostlyHebrew;
 
 import '../actions/action_runner.dart';
 import '../actions/action_words.dart';
 import '../actions/model_planner.dart';
 import '../actions/plan.dart';
 import '../actions/rules.dart';
-import '../actions/words.dart' show mostlyHebrew;
 import '../app/assist_settings.dart';
 import '../engine/assist_engine.dart';
 import '../home/home_model.dart';
