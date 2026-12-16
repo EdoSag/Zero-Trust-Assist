@@ -6,9 +6,9 @@
 library;
 
 import 'package:zt_actions/zt_actions.dart';
+import 'package:zt_quick_add/zt_quick_add.dart';
 
 import 'plan.dart';
-import 'words.dart';
 
 typedef _Rule = ActionPlan? Function(_Said said);
 

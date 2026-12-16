@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
+import 'package:zt_suite_items/zt_suite_items.dart';
 import 'package:zerotrust_assist/reader/app_reader.dart';
 import 'package:zerotrust_assist/reader/search_docs.dart';
 import 'package:zerotrust_assist/ui/search_page.dart';
@@ -25,15 +26,15 @@ class _Opener extends FoundOpener {
 }
 
 /// Keys as after an unlock with an account: one per app, and Assist's own.
-class _Keys extends ReadKeys {
-  _Keys(this.signedIn);
+class _Keys extends ZtSiblingKeys {
+  _Keys(this.signedIn) : super(const {});
   final bool signedIn;
 
   @override
   Map<String, Uint8List> build() => signedIn
       ? {
           for (final app in ReadApp.values) app.appId: Uint8List(32),
-          ReadKeys.own: Uint8List(32),
+          assistOwnKey: Uint8List(32),
         }
       : const {};
 }

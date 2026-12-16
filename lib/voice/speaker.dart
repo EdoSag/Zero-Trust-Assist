@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
-import '../actions/words.dart' show mostlyHebrew;
+import 'package:zt_quick_add/zt_quick_add.dart' show mostlyHebrew;
 
 /// An answer as it should be said: without the Markdown signs, code blocks
 /// and web addresses a voice would spell out.

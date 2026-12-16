@@ -3,8 +3,11 @@
 ///
 /// The JSON shapes are the apps' own (`Note.toItemJson`, the task and
 /// contact models, the browser's collections). Unknown fields are ignored,
-/// so a newer app version does not break the search.
+/// so a newer app version does not break the search. Notes, tasks and
+/// contacts are read with the suite's readers (zt_suite_items).
 library;
+
+import 'package:zt_suite_items/zt_suite_items.dart';
 
 /// The apps ZT Assist can search. It only ever reads them.
 enum ReadApp {
@@ -83,12 +86,6 @@ class SearchDoc {
 
 String _str(Object? value) => value is String ? value.trim() : '';
 
-List<String> _strs(Object? value) => [
-  if (value is List)
-    for (final entry in value)
-      if (entry is String && entry.trim().isNotEmpty) entry.trim(),
-];
-
 DateTime? _date(Object? value) => switch (value) {
   final String text => DateTime.tryParse(text)?.toLocal(),
   final int millis => DateTime.fromMillisecondsSinceEpoch(millis),
@@ -118,24 +115,13 @@ List<SearchDoc> docsOf(
 ];
 
 /// A live note. Locked, archived and trashed notes are never read:
-/// the user put them out of sight on purpose.
+/// the user put them out of sight on purpose. Read with the suite's note
+/// reader ([SuiteNote]).
 SearchDoc? noteDoc(String id, Map<String, Object?> json, DateTime updatedAt) {
-  // Notes carry no `kind`; notebooks and tags do.
-  if (json['kind'] != null) return null;
-  if (json['trashedAt'] != null ||
-      json['archived'] == true ||
-      json['locked'] == true) {
-    return null;
-  }
-  final body = _str(json['body']);
-  final checklist = [
-    if (json['checklist'] case final List list)
-      for (final entry in list)
-        if (entry is Map && _str(entry['text']).isNotEmpty) _str(entry['text']),
-  ];
-  final text = [body, ...checklist].where((part) => part.isNotEmpty).join('\n');
-  var title = _str(json['title']);
-  if (title.isEmpty) title = _firstLine(text);
+  final note = SuiteNote.fromItem(id, json, updatedAt);
+  if (note == null || !note.isLive) return null;
+  final text = note.text;
+  final title = note.title.isEmpty ? _firstLine(text) : note.title;
   if (title.isEmpty) return null;
   final rest = _firstLine(
     text.startsWith(title) ? text.substring(title.length) : text,
@@ -151,70 +137,54 @@ SearchDoc? noteDoc(String id, Map<String, Object?> json, DateTime updatedAt) {
   );
 }
 
-/// A task that is not deleted or archived.
+/// A task that is not deleted or archived. Read with the suite's task
+/// reader ([SuiteTask]).
 SearchDoc? taskDoc(String id, Map<String, Object?> json) {
-  // Tasks carry no `kind`; lists, templates and comments do.
-  if (json['kind'] != null) return null;
-  if (json['deletedAt'] != null || json['isArchived'] == true) return null;
-  final title = _str(json['title']);
-  if (title.isEmpty) return null;
-  final steps = [
-    if (json['subTasks'] case final List list)
-      for (final entry in list)
-        if (entry is Map && _str(entry['title']).isNotEmpty)
-          _str(entry['title']),
-  ];
+  final task = SuiteTask.fromItem(id, json);
+  if (task == null || !task.isLive || task.title.isEmpty) return null;
   return SearchDoc(
     app: ReadApp.tasks,
     id: id,
     kind: DocKind.task,
-    title: title,
+    title: task.title,
     text: [
-      _str(json['description']),
-      _str(json['notes']),
-      ...steps,
-      ..._strs(json['tags']),
+      task.description,
+      task.notes,
+      ...task.subTasks,
+      ...task.tags,
+      // Not in the shared reader; searched as before.
       _str(json['category']),
     ].where((part) => part.isNotEmpty).join('\n'),
-    when: _date(json['dueDate']),
-    done: json['isCompleted'] == true,
+    when: task.due,
+    done: task.completed,
   );
 }
 
-/// A contact that is not in the trash.
+/// A contact that is not in the trash. Read with the suite's contact
+/// reader ([SuiteContact]).
 SearchDoc? contactDoc(String id, Map<String, Object?> json) {
-  if (json['kind'] != 'contact') return null;
-  if (json['deletedAt'] != null || json['trashedAt'] != null) return null;
-  final emails = _strs(json['emails']);
-  final phones = _strs(json['phones']);
-  var name = _str(json['displayName']);
-  if (name.isEmpty) {
-    name = '${_str(json['firstName'])} ${_str(json['lastName'])}'.trim();
-  }
-  final company = _str(json['company']);
-  if (name.isEmpty) name = company;
-  if (name.isEmpty && emails.isNotEmpty) name = emails.first;
-  if (name.isEmpty && phones.isNotEmpty) name = phones.first;
-  if (name.isEmpty) return null;
+  final contact = SuiteContact.fromItem(id, json);
+  if (contact == null) return null;
+  final name = contact.name;
   return SearchDoc(
     app: ReadApp.contacts,
     id: id,
     kind: DocKind.contact,
     title: name,
     text: [
-      company,
-      _str(json['notes']),
-      ...phones,
-      ...emails,
-      ..._strs(json['addresses']),
-      ..._strs(json['labels']),
+      contact.company,
+      contact.notes,
+      ...contact.phones,
+      ...contact.emails,
+      ...contact.addresses,
+      ...contact.labels,
     ].where((part) => part.isNotEmpty && part != name).join('\n'),
     detail: [
-      if (phones.isNotEmpty) phones.first,
-      if (emails.isNotEmpty) emails.first,
+      if (contact.phones.isNotEmpty) contact.phones.first,
+      if (contact.emails.isNotEmpty) contact.emails.first,
     ].join(' · '),
-    phones: phones,
-    emails: emails,
+    phones: contact.phones,
+    emails: contact.emails,
   );
 }
 

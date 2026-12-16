@@ -1,18 +1,15 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:path_provider/path_provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
 import 'app/app_gate.dart';
 import 'app/assist_settings.dart';
 import 'app/assist_config.dart';
-import 'app/incoming_links.dart';
 import 'l10n/l10n.dart';
 import 'lab/model_store.dart';
 import 'lab/result_store.dart';
@@ -33,16 +30,18 @@ Future<void> assistServiceMain() => runAssistService();
 @pragma('vm:entry-point')
 Future<void> assistPanelMain() => runAssistPanel();
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load(fileName: '.env');
-  await Supabase.initialize(
-    url: dotenv.env['SUPABASE_URL']!,
-    publishableKey: dotenv.env['SUPABASE_ANON_KEY']!,
-  );
-  unawaited(IncomingLinks.listen());
-  // English or Hebrew, as picked in Settings, from the first frame.
-  await ZtLanguageController.preload();
+/// Startup ([ztRunApp]): `.env`, the language picked in Settings (from the
+/// first frame), the account server and the links in account emails
+/// ([ZtEmailLinks]), then [_prepare].
+Future<void> main() => ztRunApp(
+  config: assistAppConfig,
+  beforeStart: () => dotenv.load(fileName: '.env'),
+  server: () => ZtServer.fromEnv(dotenv.env),
+  prepare: _prepare,
+  app: const ZeroTrustAssistApp(),
+);
+
+Future<List<Override>> _prepare() async {
   // Answers are written in the language of the question, which may not be
   // the language of the screen: both languages' date words are loaded.
   await initializeDateFormatting();
@@ -50,54 +49,30 @@ Future<void> main() async {
   // cache whenever it is short of space, and these files are gigabytes.
   final support = await getApplicationSupportDirectory();
   final documents = await getApplicationDocumentsDirectory();
-  runApp(
-    ProviderScope(
-      overrides: [
-        ztAppConfigProvider.overrideWithValue(assistAppConfig),
-        modelStoreProvider.overrideWithValue(
-          ModelStore('${support.path}/models'),
-        ),
-        modelChoiceFileProvider.overrideWithValue(
-          ModelChoiceFile.inDirectory('${support.path}/models'),
-        ),
-        resultStoreProvider.overrideWithValue(
-          ResultStore(Directory('${documents.path}/results')),
-        ),
-      ],
-      child: const ZeroTrustAssistApp(),
+  return [
+    modelStoreProvider.overrideWithValue(ModelStore('${support.path}/models')),
+    modelChoiceFileProvider.overrideWithValue(
+      ModelChoiceFile.inDirectory('${support.path}/models'),
     ),
-  );
+    resultStoreProvider.overrideWithValue(
+      ResultStore(Directory('${documents.path}/results')),
+    ),
+  ];
 }
 
-class ZeroTrustAssistApp extends ConsumerWidget {
+class ZeroTrustAssistApp extends StatelessWidget {
   const ZeroTrustAssistApp({super.key, this.home = const AppGate()});
 
   final Widget home;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return ZtThemeBuilder(
-      builder: (context, theme, darkTheme, mode) => MaterialApp(
-        // On-device task switcher label; the store name is Zero-Trust Assist.
-        title: 'ZT Assist',
-        theme: theme,
-        darkTheme: darkTheme,
-        themeMode: mode,
-        // English (default) or Hebrew, from Settings → Appearance → Language.
-        locale: ref.watch(ztLanguageProvider),
-        supportedLocales: ZtLanguages.supported,
-        localizationsDelegates: const [
-          AppL10n.delegate,
-          ...ZtLanguages.delegates,
-        ],
-        home: ZtSignInHandoffScope(child: home),
-        // Any touch on any screen counts as activity for auto-lock.
-        builder: (BuildContext context, Widget? child) => Listener(
-          onPointerDown: (_) =>
-              ref.read(vaultControllerProvider.notifier).touch(),
-          child: child,
-        ),
-      ),
+  Widget build(BuildContext context) {
+    // Touches anywhere count as activity for auto-lock (ZtAppFrame).
+    return ZtAppFrame(
+      // On-device task switcher label; the store name is Zero-Trust Assist.
+      title: 'ZT Assist',
+      localizationsDelegates: const [AppL10n.delegate],
+      home: home,
     );
   }
 }

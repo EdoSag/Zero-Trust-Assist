@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zerotrust_assist/actions/plan.dart';
 import 'package:zerotrust_assist/actions/rules.dart';
-import 'package:zerotrust_assist/actions/words.dart';
 import 'package:zerotrust_assist/lab/command_samples.dart';
+import 'package:zt_quick_add/zt_quick_add.dart';
 
 void main() {
   // A Sunday.
