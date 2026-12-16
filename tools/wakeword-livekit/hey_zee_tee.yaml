@@ -1,0 +1,20 @@
+# Settings for training "Hey ZT" with LiveKit WakeWord (see README.md here).
+# The phrase is spelled the way it is said, so every voice says the two
+# letters the same way; the model file is still called hey_zt.onnx.
+wakeword: hey zee tee
+model_name: hey_zt
+language: en
+pronunciations:
+  zee: Z IY1
+  tee: T IY1
+# Close-sounding things the model must stay quiet on. English adds its own
+# on top of these.
+hard_negatives:
+  - hey zee
+  - hey tee
+  - zee tee
+  - hey city
+  - hey sweetie
+  - hey kitty
+  - easy tee
+  - hey easy

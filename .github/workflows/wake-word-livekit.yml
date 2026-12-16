@@ -1,0 +1,140 @@
+# Trains the "Hey ZT" wake word with LiveKit WakeWord
+# (tools/wakeword-livekit). Run by hand from the Actions tab only: it uses
+# the LiveKit Cloud secrets, which a pull request must never reach.
+name: Hey ZT wake word (LiveKit)
+
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: Training steps (5000 is LiveKit's default; fewer is faster and weaker)
+        required: true
+        default: '5000'
+      clips:
+        description: How much training speech to generate (1 is LiveKit's default; more costs more)
+        required: true
+        default: '1'
+      test_set:
+        description: Also generate the held-out test set and score the model on it
+        required: true
+        default: true
+        type: boolean
+
+# Write access only to hand a trained model over as its own branch (below).
+permissions:
+  contents: write
+
+concurrency:
+  group: wake-word-livekit
+  cancel-in-progress: false
+
+env:
+  TRAINER: livekit-wakeword[train]==2.1.4
+  PHRASE: hey zee tee
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Check the LiveKit secrets
+        env:
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+        run: |
+          for name in LIVEKIT_URL LIVEKIT_API_KEY LIVEKIT_API_SECRET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is not set (Settings, Secrets and variables, Actions)."
+              missing=1
+            fi
+          done
+          [ -z "${missing:-}" ]
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - name: Trainer
+        run: |
+          pipx install uv
+          uv tool install --python 3.13 "$TRAINER"
+
+      # The generated speech (paid for) and the noise sources (4 GB) do not
+      # change between runs with the same settings.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cache/livekit-wakeword
+            ${{ runner.temp }}/work/.cache
+          key: wake-word-livekit-v1-${{ hashFiles('tools/wakeword-livekit/hey_zee_tee.yaml') }}-${{ github.run_id }}
+          restore-keys: wake-word-livekit-v1-${{ hashFiles('tools/wakeword-livekit/hey_zee_tee.yaml') }}-
+
+      - name: Generate the speech
+        env:
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+          CLIPS: ${{ inputs.clips }}
+          TEST_SET: ${{ inputs.test_set }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/work" && cd "$RUNNER_TEMP/work"
+          cp "$GITHUB_WORKSPACE/tools/wakeword-livekit/hey_zee_tee.yaml" .
+          args=(--wakeword "$PHRASE" --clips "$CLIPS")
+          [ "$TEST_SET" = "true" ] && args+=(--eval)
+          livekit-wakeword setup "${args[@]}"
+
+      # Saved as soon as the speech exists, so a training that runs out of
+      # time does not lose it.
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: always()
+        with:
+          path: |
+            ~/.cache/livekit-wakeword
+            ${{ runner.temp }}/work/.cache
+          key: wake-word-livekit-v1-${{ hashFiles('tools/wakeword-livekit/hey_zee_tee.yaml') }}-${{ github.run_id }}
+
+      - name: Train
+        env:
+          STEPS: ${{ inputs.steps }}
+          PYTHONUNBUFFERED: '1'
+        run: |
+          cd "$RUNNER_TEMP/work"
+          mkdir -p model
+          livekit-wakeword train --wakeword "$PHRASE" --steps "$STEPS" --out model
+
+      - name: Score it on the held-out test set
+        if: inputs.test_set
+        env:
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+        run: |
+          cd "$RUNNER_TEMP/work"
+          livekit-wakeword eval --wakeword "$PHRASE" --model model/hey_zt.onnx --json > model/report.json
+          cat model/report.json
+
+      - name: Keep the model
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: hey-zt-livekit-model
+          path: ${{ runner.temp }}/work/model/
+          if-no-files-found: warn
+          retention-days: 30
+
+      # The app bundles the model, so it is also pushed as a branch holding
+      # only the model and its report, ready to copy into the app's assets.
+      - name: Hand the model over as a branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/work/model"
+          git init -q -b model
+          git add hey_zt.onnx
+          [ -f report.json ] && git add report.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Hey ZT wake word model (LiveKit) from run ${{ github.run_id }}"
+          git push -q "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" \
+            "model:refs/heads/wake-word/livekit-${{ github.run_id }}"

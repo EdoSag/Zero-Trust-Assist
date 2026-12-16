@@ -89,6 +89,12 @@ class MainActivity : FlutterFragmentActivity() {
         super.onDestroy()
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (heyZt?.onActivityResult(requestCode, if (resultCode == RESULT_OK) data else null) == true) return
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         heyZt?.onPermissionsResult(requestCode)
