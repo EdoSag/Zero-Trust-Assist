@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
+import 'package:zt_suite_items/zt_suite_items.dart';
 
 import 'search_docs.dart';
 
@@ -40,88 +41,22 @@ final readSwitchesProvider = AsyncNotifierProvider<ReadSwitches, Set<ReadApp>>(
   ReadSwitches.new,
 );
 
+/// The label of ZT Assist's own key among [readKeysProvider]'s, for the
+/// search vectors.
+const assistOwnKey = 'assist';
+
 /// The keys ZT Assist derives from the account key while it is at hand
-/// (see AppGate): one per app it may read, and its own for the search
-/// vectors. Zeroed when the vault locks. Empty without an account: data
-/// kept on this device only has a key per app that no other app can make.
-class ReadKeys extends Notifier<Map<String, Uint8List>> {
-  int _generation = 0;
-  Map<String, Uint8List> _keys = const {};
-
-  /// The label of ZT Assist's own key in [state].
-  static const own = 'assist';
-
-  @override
-  Map<String, Uint8List> build() {
-    ref.listen(vaultControllerProvider, (_, VaultState next) {
-      if (next is VaultLocked) clear();
-    });
-    ref.onDispose(() {
-      _generation++;
-      _zero(_keys);
-      _keys = const {};
-    });
-    return _keys;
-  }
-
-  /// Doesn't take ownership of [dek].
-  Future<void> deriveFrom(Uint8List dek) async {
-    final mine = ++_generation;
-    final keys = <String, Uint8List>{
-      for (final app in ReadApp.values)
-        app.appId: await KeyHierarchy.appKey(dek, app.appId),
-      own: await KeyHierarchy.appKey(dek, own),
-    };
-    if (mine != _generation) {
-      _zero(keys);
-      return;
-    }
-    _zero(_keys);
-    state = _keys = keys;
-  }
-
-  void clear() {
-    _generation++;
-    _zero(_keys);
-    state = _keys = const {};
-  }
-
-  static void _zero(Map<String, Uint8List> keys) {
-    for (final key in keys.values) {
-      key.fillRange(0, key.length, 0);
-    }
-  }
-}
-
-final readKeysProvider = NotifierProvider<ReadKeys, Map<String, Uint8List>>(
-  ReadKeys.new,
-);
-
-/// Lets the sync engine pull another app's items but never upload.
-class ReadOnlySyncBackend implements SyncBackend {
-  ReadOnlySyncBackend(this.inner);
-  final SyncBackend inner;
-
-  @override
-  Future<List<RemoteItem>> pull(String app, {DateTime? since}) =>
-      inner.pull(app, since: since);
-
-  @override
-  Future<List<RemoteItem>> fetch(String app, Set<String> itemIds) =>
-      inner.fetch(app, itemIds);
-
-  @override
-  Future<Set<String>> pushAll(String app, List<RemoteItem> items) async {
-    if (items.isNotEmpty) throw StateError('ZT Assist never writes $app items');
-    return <String>{};
-  }
-
-  @override
-  Future<void> Function() subscribe(
-    String app,
-    void Function(RemoteItem) onChange,
-  ) => inner.subscribe(app, onChange);
-}
+/// (see AppGate): one per app it may read, by its app id, and its own for
+/// the search vectors ([assistOwnKey]). Zeroed when the vault locks. Empty
+/// without an account: data kept on this device only has a key per app
+/// that no other app can make.
+final readKeysProvider =
+    NotifierProvider<ZtSiblingKeys, Map<String, Uint8List>>(
+      () => ZtSiblingKeys({
+        for (final app in ReadApp.values) app.appId,
+        assistOwnKey,
+      }),
+    );
 
 /// Why nothing can be read right now.
 enum ReadProblem {
@@ -227,7 +162,10 @@ class VaultAppReader implements AppReader {
   Future<String?> _path(ReadApp app) async {
     final userId = ref.read(accountServiceProvider).currentUserId;
     if (userId == null) return null;
-    return ZtLocalStore.pathFor(appId: 'assist_${app.appId}', userId: userId);
+    return ZtLocalStore.pathFor(
+      appId: ZtSiblingMirror.nameFor(reader: 'assist', appId: app.appId),
+      userId: userId,
+    );
   }
 
   Future<List<SearchDoc>> _read(ReadApp app) async {
@@ -238,29 +176,22 @@ class VaultAppReader implements AppReader {
     try {
       final path = await _path(app);
       if (path == null) return const [];
-      ZtLocalStore store;
-      try {
-        store = await ZtLocalStore.open(appKey: key, path: path);
-      } on LocalStoreUnreadable {
-        await ZtLocalStore.moveAside(path);
-        store = await ZtLocalStore.open(appKey: key, path: path);
-      }
-      final engine = await ItemSyncEngine.fromVault(
+      // Opened for this read only, never uploading; a copy this key can't
+      // read is moved aside and pulled again.
+      final mirror = await ZtSiblingMirror.open(
         appId: app.appId,
         appKey: key,
+        path: path,
         deviceId: await ref.read(ztDeviceIdProvider.future),
-        store: store,
-        backend: ReadOnlySyncBackend(ref.read(ztSyncBackendProvider)),
+        backend: ref.read(ztSyncBackendProvider),
+        reader: 'ZT Assist',
       );
       try {
-        try {
-          await engine.sync();
-        } on Object {
-          // Offline: the copy from the last read is used.
-        }
+        // Offline: the copy from the last read is used.
+        await mirror.refresh();
         final docs = docsOf(app, [
-          for (final item in await store.all())
-            if (!item.deleted && item.json != null)
+          for (final item in await mirror.read())
+            if (item.json != null)
               (id: item.itemId, json: item.json!, updatedAt: item.updatedAt),
         ]);
         // Locked or switched account while reading: not kept, not shown.
@@ -268,8 +199,7 @@ class VaultAppReader implements AppReader {
         _cache[app] = (at: DateTime.now(), docs: docs);
         return docs;
       } finally {
-        await engine.close();
-        await store.close();
+        await mirror.close();
       }
     } finally {
       key.fillRange(0, key.length, 0);
