@@ -60,7 +60,9 @@ jobs:
         # their absence fails the build here.
         unzip -l "$APK" | grep -E 'lib/arm64-v8a/.*\.so$' | awk '{print $1, $4}'
         for needle in llama LiteRt; do
-          if ! unzip -l "$APK" | grep -Eiq "lib/arm64-v8a/.*$needle.*\.so$"; then
+          # No -q: grep must read the whole listing, or unzip dies of SIGPIPE
+          # and pipefail fails the check even when the library is there.
+          if ! unzip -l "$APK" | grep -Ei "lib/arm64-v8a/.*$needle.*\.so$" > /dev/null; then
             echo "::error::No native library matching '$needle' in the APK."
             exit 1
           fi
