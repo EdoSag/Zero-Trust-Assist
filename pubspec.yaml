@@ -25,7 +25,7 @@ dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zero_trust_core
-      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev, release D (not a release)
   # The way other Zero-Trust apps ask ZT Assist. Used here by the link test
   # under Settings, Phone test, which asks like another app would. Pinned to
   # a commit until a core release holds the package; then the same tag as
@@ -34,7 +34,7 @@ dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_assist
-      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev, release D (not a release)
   # How ZT Assist hands an action ("add a task") to the app that owns the
   # data, and the shared list of actions. Pinned to a commit until a core
   # release holds the package; then the same tag as zero_trust_core.
@@ -42,7 +42,7 @@ dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_actions
-      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev, release D (not a release)
   # Reading the other apps' items for "Search your apps": their keys, a
   # read-only copy on this phone, and the typed readers for notes, tasks and
   # contacts. Same commit as zero_trust_core.
@@ -50,20 +50,25 @@ dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_suite_items
-      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev, release D (not a release)
   # The day, time and length readers used on what is said ("remind me
   # tomorrow at 7"). Same commit as zero_trust_core.
   zt_quick_add:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_quick_add
-      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev, release D (not a release)
   # The sealed link to ZT Assist Home, the program on the user's own
   # computer (see home/). Shared with it, so both sides speak the same.
   zt_home_link:
     path: packages/zt_home_link
-  # Scans the pairing code of ZT Assist Home. The suite's scanner.
-  qr_code_scanner_plus: ">=2.1.2 <2.2.0"
+  # Scans the pairing code of ZT Assist Home: the suite's shared QR scan
+  # page (it brings the scanner). Same commit as zero_trust_core.
+  zt_qr_scan:
+    git:
+      url: https://github.com/EdoSag/Zero-Trust-Core.git
+      path: packages/zt_qr_scan
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev, release D (not a release)
   flutter_riverpod: ^3.5.0
   supabase_flutter: ^2.9.0
   flutter_dotenv: ^6.0.1

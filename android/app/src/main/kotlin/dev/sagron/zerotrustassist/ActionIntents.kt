@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.AlarmClock
+import bz.zerotrust.core.ZtSameSigner
 
 /**
  * Sends the standard Android requests behind ZT Assist's simple actions:
@@ -31,7 +32,8 @@ class ActionIntents(private val activity: Activity) {
         } catch (missing: PackageManager.NameNotFoundException) {
             return "needs_app"
         }
-        if (packages.checkSignatures(activity.packageName, target) != PackageManager.SIGNATURE_MATCH) {
+        // Core's one check: exact current signers, false (untrusted) on any error.
+        if (!ZtSameSigner.matches(activity, target)) {
             return "untrusted"
         }
         val (intent, finishes) = intentFor(arguments, target) ?: return "failed"
