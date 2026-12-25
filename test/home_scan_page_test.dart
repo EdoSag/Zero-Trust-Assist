@@ -65,6 +65,7 @@ void main() {
     final camera = _Camera();
     final popped = <String?>[];
     await tester.pumpWidget(app(_Opener(camera, popped), TestWorld()));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('open-scan')));
     await tester.pumpAndSettle();
 
@@ -98,6 +99,7 @@ void main() {
     final camera = _Camera();
     final popped = <String?>[];
     await tester.pumpWidget(app(_Opener(camera, popped), TestWorld()));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('open-scan')));
     await tester.pumpAndSettle();
 
