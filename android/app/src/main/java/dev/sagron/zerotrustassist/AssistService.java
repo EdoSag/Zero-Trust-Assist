@@ -2,7 +2,6 @@ package dev.sagron.zerotrustassist;
 
 import android.app.Service;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -11,6 +10,8 @@ import android.os.Message;
 import android.os.Messenger;
 import android.os.Process;
 import android.os.RemoteException;
+
+import bz.zerotrust.core.ZtSameSigner;
 
 import io.flutter.FlutterInjector;
 import io.flutter.embedding.engine.FlutterEngine;
@@ -159,11 +160,13 @@ public final class AssistService extends Service {
         super.onDestroy();
     }
 
-    /** Whether the app with this user id is signed with this app's key. */
+    /**
+     * Whether the app with this user id is signed with this app's key: this
+     * app itself, or exactly its current signers (Core's ZtSameSigner; false
+     * on any error).
+     */
     private boolean trusted(int uid) {
-        if (uid == Process.myUid()) return true;
-        return getPackageManager().checkSignatures(Process.myUid(), uid)
-                == PackageManager.SIGNATURE_MATCH;
+        return ZtSameSigner.matchesUid(this, uid);
     }
 
     private void onAppMessage(Message message) {
